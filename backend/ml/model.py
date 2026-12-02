@@ -21,6 +21,13 @@ class TriageModel:
         }
         
         try:
+            # Compatibility shim for loading scikit-learn 1.6.1 pipelines on newer sklearn versions
+            import sklearn.compose._column_transformer as _ct
+            if not hasattr(_ct, "_RemainderColsList"):
+                class _RemainderColsList(list):
+                    pass
+                _ct._RemainderColsList = _RemainderColsList
+
             with open(full_path, 'rb') as file:
                 self.model = pickle.load(file)
             logger.info("✅ ML Model loaded successfully!")

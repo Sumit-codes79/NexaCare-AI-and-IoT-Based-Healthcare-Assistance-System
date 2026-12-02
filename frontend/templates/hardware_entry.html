@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Hardware Mode (ESP32 WiFi) - NexaCare</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --forest:     #1B3D2F;
+      --forest-l:   #2A5A42;
+      --cream:      #F5F0E8;
+      --cream-d:    #EDE7DB;
+      --lime:       #C8E64A;
+      --lime-d:     #B0CC2E;
+      --white:      #FFFFFF;
+      --text-muted: #5A7A6A;
+      --border:     #D8D0C4;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--forest); }
+
+    /* NAV */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(245, 240, 232, 0.96); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 4rem; height: 64px;
+      transition: transform 0.35s ease, box-shadow 0.3s;
+      transform: translateY(0);
+    }
+    nav.nav-hidden { transform: translateY(-100%); }
+    nav.scrolled { box-shadow: 0 2px 20px rgba(27,61,47,0.08); }
+    .nav-brand {
+      font-family: 'Playfair Display', serif; font-weight: 700; font-size: 1.6rem;
+      color: var(--forest); display: flex; align-items: center; gap: 8px; text-decoration: none;
+    }
+    .btn-ghost {
+      background: transparent; color: var(--forest); font-weight: 700; font-size: 0.9rem;
+      padding: 0.6rem 1.5rem; border-radius: 50px; text-decoration: none;
+      border: 1px solid var(--border); cursor: pointer; font-family: inherit; transition: all 0.2s;
+    }
+    .btn-ghost:hover { border-color: var(--forest); background: var(--white); }
+
+    /* PAGE HEADER */
+    .page-header { text-align: center; padding: 1.5rem 2rem 1rem; animation: fadeUp 0.6s ease both; }
+    .page-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      color: var(--forest-l); font-size: 0.8rem; font-weight: 700;
+      text-transform: uppercase; margin-bottom: 0.3rem;
+    }
+    .page-tag::before { content: ''; width: 24px; height: 2px; background: var(--lime); border-radius: 2px; }
+    .page-header h1 {
+      font-family: 'Playfair Display', serif; font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+      font-weight: 700; color: var(--forest); margin-bottom: 0.5rem; line-height: 1.1;
+    }
+    .page-header h1 span { color: var(--forest-l); font-style: italic; }
+    .page-header p { color: var(--text-muted); font-size: 1.05rem; max-width: 660px; margin: 0 auto; line-height: 1.5; }
+
+    /* FORM CONTAINER */
+    .form-wrapper { max-width: 1400px; margin: 0 auto; padding: 0.5rem 2rem 2rem; animation: fadeUp 0.7s ease 0.1s both; }
+    .form-card {
+      background: var(--white); border-radius: 24px; padding: 3rem;
+      border: 1px solid var(--border); box-shadow: 0 20px 50px rgba(27,61,47,0.08);
+    }
+
+    /* LIVE ESP32 PANEL */
+    .iot-panel {
+      background: var(--forest); color: var(--white); border-radius: 20px;
+      padding: 2rem; margin-bottom: 2.5rem;
+      box-shadow: 0 12px 30px rgba(27,61,47,0.16);
+    }
+    .iot-panel-top {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 1rem; margin-bottom: 1.5rem;
+    }
+    .iot-status-pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: rgba(255,255,255,0.12); padding: 8px 16px; border-radius: 50px;
+      font-size: 0.88rem; font-weight: 700;
+    }
+    .iot-dot {
+      width: 10px; height: 10px; border-radius: 50%; background: #FCD34D;
+      animation: pulse 1.6s infinite;
+    }
+    .iot-dot.live { background: var(--lime); }
+    .iot-dot.stale { background: #F97316; animation: none; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.25); }
+    }
+    .iot-controls { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+    .iot-btn {
+      background: rgba(255,255,255,0.12); color: var(--white);
+      border: 1px solid rgba(255,255,255,0.25); border-radius: 50px;
+      padding: 0.5rem 1.1rem; font-size: 0.82rem; font-weight: 700;
+      cursor: pointer; font-family: inherit; transition: all 0.2s;
+    }
+    .iot-btn:hover { background: var(--lime); color: var(--forest); border-color: var(--lime); }
+    .iot-btn.active { background: var(--lime); color: var(--forest); border-color: var(--lime); }
+
+    .iot-metrics {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem;
+    }
+    .iot-metric-card {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 14px; padding: 1.2rem 1.4rem;
+    }
+    .iot-metric-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.78; margin-bottom: 0.35rem; }
+    .iot-metric-value { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; color: var(--lime); }
+    .iot-metric-unit { font-family: 'DM Sans', sans-serif; font-size: 0.85rem; color: var(--cream); opacity: 0.8; margin-left: 4px; }
+    .iot-meta {
+      margin-top: 1.2rem; font-size: 0.82rem; opacity: 0.82;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem;
+    }
+    .iot-meta code {
+      background: rgba(0,0,0,0.25); padding: 2px 8px; border-radius: 6px; color: var(--lime);
+    }
+
+    /* SECTION TITLES inside form */
+    .form-section-title {
+      font-family: 'Playfair Display', serif; font-size: 1.4rem; font-weight: 700;
+      color: var(--forest); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 12px;
+    }
+    .form-section-title .icon {
+      width: 36px; height: 36px; border-radius: 10px; background: var(--cream);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .form-section-title .icon svg { width: 20px; height: 20px; stroke: var(--forest); }
+    .form-section-sub { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 2rem; line-height: 1.5; }
+    .form-divider { border: none; border-top: 1px solid var(--border); margin: 3rem 0; }
+
+    .badge-esp {
+      display: inline-block; background: var(--lime); color: var(--forest);
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 2px 8px; border-radius: 50px; margin-left: 4px;
+    }
+    .badge-manual {
+      display: inline-block; background: var(--cream-d); color: var(--text-muted);
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 2px 8px; border-radius: 50px; margin-left: 4px; border: 1px solid var(--border);
+    }
+
+    /* FORM GRID */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; }
+    .form-group { display: flex; flex-direction: column; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label {
+      font-size: 0.9rem; font-weight: 700; color: var(--forest);
+      margin-bottom: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .form-group label .unit { font-weight: 400; color: var(--text-muted); font-size: 0.8rem; }
+    .form-group input, .form-group select, .form-group textarea {
+      padding: 0.9rem 1.1rem; border: 1px solid transparent; border-radius: 12px;
+      font-family: 'DM Sans', sans-serif; font-size: 1rem; color: var(--forest);
+      background: var(--cream-d); outline: none; transition: all 0.2s ease;
+    }
+    .form-group input.esp-filled {
+      background: #F4FBE3; border-color: var(--lime-d);
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      background: var(--white); border-color: var(--lime); box-shadow: 0 0 0 4px rgba(200, 230, 74, 0.2);
+    }
+    .form-group input::placeholder, .form-group textarea::placeholder { color: var(--text-muted); opacity: 0.7; }
+    .form-group textarea { resize: vertical; min-height: 120px; }
+
+    /* PAIN SLIDER */
+    .pain-slider-container { display: flex; align-items: center; gap: 1.5rem; }
+    .pain-slider {
+      flex: 1; -webkit-appearance: none; appearance: none; height: 8px; border-radius: 4px; outline: none;
+      background: linear-gradient(to right, var(--lime), #eab308, #ef4444);
+    }
+    .pain-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%;
+      background: var(--white); border: 3px solid var(--forest); cursor: pointer;
+      box-shadow: 0 2px 8px rgba(27,61,47,0.2);
+    }
+    .pain-value {
+      width: 48px; height: 48px; border-radius: 12px; background: var(--forest);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Playfair Display', serif; font-size: 1.3rem; font-weight: 700; color: var(--white); flex-shrink: 0;
+    }
+
+    /* FILE UPLOAD */
+    .upload-zone {
+      border: 2px dashed var(--border); border-radius: 16px; padding: 2.5rem 2rem;
+      text-align: center; cursor: pointer; transition: all 0.2s;
+      background: var(--cream-d); position: relative;
+    }
+    .upload-zone:hover { border-color: var(--lime); background: var(--cream); }
+    .upload-zone.has-file { border-color: var(--lime); border-style: solid; background: var(--white); }
+    .upload-zone input[type="file"] { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .upload-icon svg { width: 48px; height: 48px; stroke: var(--forest); margin-bottom: 1rem; }
+    .upload-text { color: var(--text-muted); font-size: 0.95rem; line-height: 1.5; }
+    .upload-text strong { color: var(--forest); font-weight: 700; }
+    .upload-preview {
+      margin-top: 1.5rem; display: none; border-radius: 12px; overflow: hidden;
+      max-height: 250px; box-shadow: 0 4px 15px rgba(27,61,47,0.1);
+    }
+    .upload-preview img { width: 100%; height: auto; display: block; object-fit: cover; max-height: 250px; }
+
+    /* SUBMIT */
+    .submit-area { margin-top: 3rem; display: flex; justify-content: center; gap: 1.5rem; }
+    .btn-submit {
+      background: var(--forest); color: var(--white); font-weight: 700; font-size: 1.05rem;
+      padding: 1rem 3rem; border-radius: 50px; border: none; cursor: pointer; font-family: inherit;
+      transition: all 0.25s ease; display: flex; align-items: center; gap: 10px;
+    }
+    .btn-submit:hover { background: var(--lime); color: var(--forest); transform: translateY(-2px); box-shadow: 0 10px 20px rgba(27,61,47,0.1); }
+    .btn-submit:disabled { background: var(--border); color: var(--text-muted); cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn-back {
+      background: transparent; color: var(--forest); font-weight: 700; font-size: 1rem;
+      padding: 1rem 2.5rem; border-radius: 50px; border: 1px solid var(--border); cursor: pointer;
+      font-family: inherit; text-decoration: none; transition: all 0.2s; display: flex; align-items: center;
+    }
+    .btn-back:hover { border-color: var(--forest); background: var(--white); }
+
+    /* RESULTS SECTION */
+    .results-section {
+      max-width: 1200px; margin: 0 auto; padding: 0 2rem 4rem;
+      display: none;
+    }
+    .results-section.visible { display: block; animation: fadeUp 0.7s ease both; }
+    .results-layout { display: grid; grid-template-columns: 1fr 380px; gap: 2rem; align-items: start; }
+    .results-card {
+      background: var(--white); border-radius: 24px; padding: 2.5rem;
+      border: 1px solid var(--border); box-shadow: 0 20px 50px rgba(27,61,47,0.08);
+    }
+
+    /* CHATBOT */
+    .chat-card {
+      background: var(--white); border-radius: 24px;
+      border: 1px solid var(--border); box-shadow: 0 20px 50px rgba(27,61,47,0.08);
+      display: flex; flex-direction: column; height: 600px; position: sticky; top: 80px; overflow: hidden;
+    }
+    .chat-header {
+      background: var(--forest); color: var(--white); padding: 1.2rem;
+      font-weight: 700; display: flex; align-items: center; gap: 10px;
+    }
+    .chat-header-dot { width: 10px; height: 10px; background: var(--lime); border-radius: 50%; }
+    .chat-messages {
+      flex: 1; padding: 1.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem;
+      background: var(--cream-d);
+    }
+    .chat-msg { max-width: 85%; padding: 12px 16px; border-radius: 12px; font-size: 0.9rem; line-height: 1.5; }
+    .chat-msg p { margin-bottom: 0.5em; }
+    .chat-msg p:last-child { margin-bottom: 0; }
+    .chat-msg.bot { background: var(--white); border: 1px solid var(--border); align-self: flex-start; border-bottom-left-radius: 4px; }
+    .chat-msg.user { background: var(--forest); color: var(--white); align-self: flex-end; border-bottom-right-radius: 4px; }
+    .chat-input-area {
+      padding: 1rem; background: var(--white); border-top: 1px solid var(--border);
+      display: flex; gap: 10px; align-items: center;
+    }
+    .chat-input {
+      flex: 1; padding: 10px 15px; border: 1px solid var(--border); border-radius: 50px;
+      outline: none; font-family: inherit; font-size: 0.9rem;
+    }
+    .chat-input:focus { border-color: var(--lime); }
+    .chat-btn {
+      width: 40px; height: 40px; min-width: 40px; border-radius: 50%; background: var(--lime);
+      display: flex; align-items: center; justify-content: center; border: none; cursor: pointer; color: var(--forest);
+    }
+    .chat-btn:hover { background: var(--lime-d); }
+    .chat-btn.upload { background: var(--cream); border: 1px solid var(--border); }
+    .chat-btn.upload:hover { background: var(--cream-d); }
+
+    .results-header { display: flex; align-items: center; gap: 2rem; margin-bottom: 2.5rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+    .triage-badge {
+      width: 100px; height: 100px; border-radius: 50%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 10px 20px rgba(27,61,47,0.1);
+    }
+    .triage-badge .level { font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: 700; line-height: 1; }
+    .triage-badge .label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.9; margin-top: 4px; }
+    .triage-l0 { background: var(--lime); color: var(--forest); }
+    .triage-l1 { background: #FCD34D; color: var(--forest); }
+    .triage-l2 { background: #F97316; color: var(--white); }
+    .triage-l3 { background: #DC2626; color: var(--white); }
+
+    .results-title-area h2 { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 700; color: var(--forest); }
+    .results-title-area p { color: var(--text-muted); font-size: 0.95rem; margin-top: 8px; }
+    .confidence-bar { margin-top: 12px; background: var(--cream-d); border-radius: 50px; height: 10px; width: 250px; overflow: hidden; }
+    .confidence-fill { height: 100%; border-radius: 50px; transition: width 1s ease; }
+
+    .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    .result-block { background: var(--cream); border-radius: 16px; padding: 2rem; border: 1px solid var(--border); }
+    .result-block.full { grid-column: 1 / -1; }
+    .result-block h4 {
+      font-size: 1rem; font-weight: 700; color: var(--forest);
+      text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1.2rem;
+      display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 0.8rem;
+    }
+    .result-block p, .result-block ul { color: var(--text-muted); font-size: 1rem; line-height: 1.7; font-weight: 400; }
+    .result-block ul { list-style: none; padding: 0; }
+    .result-block ul li { padding: 8px 0; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 8px; }
+    .result-block ul li:last-child { border-bottom: none; }
+    .result-block a { color: var(--forest); font-weight: 700; }
+    .result-block strong { color: var(--forest); }
+
+    .result-actions { display: flex; gap: 1rem; margin-top: 3rem; flex-wrap: wrap; justify-content: center; }
+    .btn-action {
+      padding: 1rem 2rem; border-radius: 50px; font-weight: 700; font-size: 0.9rem;
+      cursor: pointer; font-family: inherit; border: none; transition: all 0.2s;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .btn-action.primary { background: var(--forest); color: var(--white); }
+    .btn-action.primary:hover { background: var(--lime); color: var(--forest); transform: translateY(-2px); }
+    .btn-action.secondary { background: transparent; color: var(--forest); border: 1px solid var(--border); }
+    .btn-action.secondary:hover { border-color: var(--forest); background: var(--white); }
+
+    /* Loading overlay */
+    .loading-overlay {
+      display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(245,240,232,0.9); backdrop-filter: blur(8px);
+      z-index: 999; align-items: center; justify-content: center; flex-direction: column; gap: 1.5rem;
+    }
+    .loading-overlay.visible { display: flex; }
+    .spinner {
+      width: 60px; height: 60px; border: 4px solid var(--border);
+      border-top-color: var(--lime); border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    .loading-text { color: var(--forest); font-size: 1.1rem; font-weight: 700; font-family: 'Playfair Display', serif; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer {
+      text-align: center; padding: 2rem; font-size: 0.9rem; color: var(--text-muted);
+      border-top: 1px solid var(--border); margin-top: 2rem;
+    }
+
+    @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:none} }
+
+    @media(max-width:768px) {
+      nav { padding: 0 2rem; }
+      .iot-metrics { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr 1fr; }
+      .results-layout { grid-template-columns: 1fr; }
+      .results-grid { grid-template-columns: 1fr; }
+      .form-card, .results-card { padding: 2rem 1.5rem; }
+      .results-header { flex-direction: column; text-align: center; gap: 1rem; }
+      .confidence-bar { margin: 12px auto 0; }
+    }
+    @media(max-width:540px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<script>
+  const token = localStorage.getItem('access_token');
+  if (!token) { window.location.href = 'login.html'; }
+</script>
+
+<nav>
+  <a href="index.html" class="nav-brand">
+    <img src="../Icons/LOGO.png" alt="NexaCare Logo" style="height: 56px; width: auto; vertical-align: middle;">
+  </a>
+  <div style="display: flex; gap: 1.5rem; align-items: center;">
+    <a href="index.html" class="btn-ghost" style="text-decoration:none; color:var(--forest); font-weight:600;">Home</a>
+    <a href="mode_select.html" class="btn-ghost">← Back</a>
+    <a href="profile.html" style="width:44px; height:44px; border-radius:50%; overflow:hidden; border:1px solid var(--border); display:inline-block; transition:all 0.2s;" onmouseover="this.style.borderColor='var(--forest)'" onmouseout="this.style.borderColor='var(--border)'">
+      <img id="nav-dp" src="" alt="Profile" style="width:100%; height:100%; object-fit:cover;">
+    </a>
+  </div>
+</nav>
+
+<script>
+  window.addEventListener('load', () => {
+    const savedDp = localStorage.getItem('user_dp') || '../Icons/Profile Icon.png';
+    document.getElementById('nav-dp').src = savedDp;
+  });
+</script>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+  <div class="page-tag">ESP32 WiFi + Hybrid Triage</div>
+  <h1>Hardware <span>Sensor Stream</span></h1>
+  <p>Heart Rate, SpO₂, and Body Temperature stream live from your ESP32 over WiFi. Fill in the remaining 6 patient parameters below to run the ML triage model.</p>
+</div>
+
+<!-- FORM -->
+<div class="form-wrapper">
+  <div class="form-card">
+
+    <!-- LIVE ESP32 TELEMETRY PANEL -->
+    <div class="iot-panel">
+      <div class="iot-panel-top">
+        <div class="iot-status-pill">
+          <span class="iot-dot" id="iot-dot"></span>
+          <span id="iot-status-text">Waiting for ESP32 WiFi signal...</span>
+        </div>
+        <div class="iot-controls">
+          <button type="button" class="iot-btn" id="lock-btn" onclick="toggleLock()">Lock Values</button>
+          <button type="button" class="iot-btn" onclick="pollHardwareVitals()">Refresh Now</button>
+          <button type="button" class="iot-btn" onclick="clearHardwareVitals()">Clear</button>
+        </div>
+      </div>
+
+      <div class="iot-metrics">
+        <div class="iot-metric-card">
+          <div class="iot-metric-label">Heart Rate (ESP32)</div>
+          <div class="iot-metric-value"><span id="live-hr">--</span><span class="iot-metric-unit">bpm</span></div>
+        </div>
+        <div class="iot-metric-card">
+          <div class="iot-metric-label">Oxygen Saturation (ESP32)</div>
+          <div class="iot-metric-value"><span id="live-spo2">--</span><span class="iot-metric-unit">%</span></div>
+        </div>
+        <div class="iot-metric-card">
+          <div class="iot-metric-label">Body Temperature (ESP32)</div>
+          <div class="iot-metric-value"><span id="live-temp">--</span><span class="iot-metric-unit">°C</span></div>
+        </div>
+      </div>
+
+      <div class="iot-meta">
+        <span id="iot-device-meta">Device: -- | Last update: --</span>
+        <span>ESP32 POST Endpoint: <code>POST http://&lt;PC-WiFi-IP&gt;:8000/hardware/vitals</code></span>
+      </div>
+    </div>
+
+    <form id="vitals-form" onsubmit="handleSubmit(event)">
+
+      <!-- SECTION 1: Combined 9 Inputs (3 ESP32 + 6 Manual) -->
+      <div class="form-section-title">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+          </svg>
+        </div>
+        Combined Vital Signs *
+      </div>
+      <div class="form-section-sub">The 3 green-highlighted fields auto-fill from your ESP32 over WiFi. Complete the remaining 6 manual fields for the ML model.</div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Heart Rate <span class="unit">(bpm)</span> <span class="badge-esp">ESP32 WiFi</span></label>
+          <input type="number" id="heart_rate" placeholder="Waiting for ESP32..." min="20" max="300" step="0.1" required oninput="markManualOverride()" />
+        </div>
+        <div class="form-group">
+          <label>Oxygen Saturation <span class="unit">(SpO₂ %)</span> <span class="badge-esp">ESP32 WiFi</span></label>
+          <input type="number" id="spo2" placeholder="Waiting for ESP32..." min="40" max="100" step="0.1" required oninput="markManualOverride()" />
+        </div>
+        <div class="form-group">
+          <label>Body Temperature <span class="unit">(°C)</span> <span class="badge-esp">ESP32 WiFi</span></label>
+          <input type="number" id="temperature" placeholder="Waiting for ESP32..." min="15" max="45" step="0.1" required oninput="markManualOverride()" />
+        </div>
+
+        <div class="form-group">
+          <label>Age <span class="unit">(years)</span> <span class="badge-manual">Manual</span></label>
+          <input type="number" id="age" placeholder="e.g. 45" min="0" max="120" step="1" required />
+        </div>
+        <div class="form-group">
+          <label>Systolic Blood Pressure <span class="unit">(mmHg)</span> <span class="badge-manual">Manual</span></label>
+          <input type="number" id="systolic_bp" placeholder="e.g. 120" min="50" max="300" step="1" required />
+        </div>
+        <div class="form-group">
+          <label>Arrival Mode <span class="badge-manual">Manual</span></label>
+          <select id="arrival_mode" required>
+            <option value="" disabled selected>Select...</option>
+            <option value="Walk-in">Walk-in</option>
+            <option value="Ambulance">Ambulance</option>
+            <option value="Private Vehicle">Private Vehicle</option>
+            <option value="Referred">Referred by Doctor</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- PAIN SLIDER -->
+      <div class="form-grid" style="margin-top: 1.5rem;">
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label>Pain Level <span class="unit">(0 = No Pain, 10 = Worst Pain)</span> <span class="badge-manual">Manual</span></label>
+          <div class="pain-slider-container">
+            <input type="range" class="pain-slider" id="pain_level" min="0" max="10" value="3" oninput="document.getElementById('pain-display').textContent = this.value" />
+            <div class="pain-value" id="pain-display">3</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-grid" style="margin-top: 1.5rem;">
+        <div class="form-group">
+          <label>Chronic Disease Count <span class="badge-manual">Manual</span></label>
+          <input type="number" id="chronic_count" placeholder="e.g. 0" min="0" max="20" step="1" required />
+        </div>
+        <div class="form-group">
+          <label>Previous ER Visits <span class="badge-manual">Manual</span></label>
+          <input type="number" id="prev_visits" placeholder="e.g. 1" min="0" max="100" step="1" required />
+        </div>
+      </div>
+
+      <hr class="form-divider"/>
+
+      <!-- SECTION 2: Patient Feelings -->
+      <div class="form-section-title">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </div>
+        Describe How You Feel
+      </div>
+      <div class="form-section-sub">Tell us in your own words what you're experiencing. This helps the AI agent give personalized guidance alongside your sensor data.</div>
+
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Your Symptoms & Feelings <span class="unit">(optional but recommended)</span></label>
+          <textarea id="patient_feelings" placeholder="e.g. I feel feverish and short of breath since morning..."></textarea>
+        </div>
+      </div>
+
+      <hr class="form-divider"/>
+
+      <!-- SECTION 3: Clinical Photo Upload (Optional) -->
+      <div class="form-section-title">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+        </div>
+        Upload Clinical Photo
+      </div>
+      <div class="form-section-sub">Optionally upload a photo of a prescription, wound, rash, or lab report for the AI to analyze via OCR.</div>
+
+      <div class="upload-zone" id="upload-zone">
+        <input type="file" id="clinical_photo" accept="image/*" onchange="handleFileUpload(event)" />
+        <div class="upload-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+        </div>
+        <p class="upload-text">
+          <strong>Click to upload</strong> or drag and drop<br/>
+          PNG, JPG, or JPEG (max 5MB)
+        </p>
+        <div class="upload-preview" id="upload-preview">
+          <img id="preview-img" src="" alt="Preview" />
+        </div>
+      </div>
+
+      <!-- SUBMIT -->
+      <div class="submit-area">
+        <a href="mode_select.html" class="btn-back">Cancel</a>
+        <button type="submit" class="btn-submit" id="submit-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          Analyze & Predict Triage
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<!-- LOADING OVERLAY -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Running ML Model & Clinical Agent...</div>
+</div>
+
+<!-- RESULTS SECTION -->
+<div class="results-section" id="results-section">
+  <div class="results-layout">
+    <div class="results-card">
+      <div class="results-header">
+        <div class="triage-badge triage-l0" id="triage-badge">
+          <div class="level" id="triage-level-num">L0</div>
+          <div class="label">Triage</div>
+        </div>
+        <div class="results-title-area">
+          <h2 id="triage-label">Level 0 — Non-Urgent</h2>
+          <p>ML Prediction Confidence: <strong id="confidence-pct">0%</strong></p>
+          <div class="confidence-bar">
+            <div class="confidence-fill" id="confidence-bar-fill" style="width: 0%; background: var(--lime);"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="results-grid">
+        <div class="result-block full">
+          <h4>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"></path><path d="M9 14h.01"></path><path d="M15 14h.01"></path></svg>
+            AI Clinical Summary
+          </h4>
+          <p id="ai-summary">The AI agent is analyzing your vitals and symptoms...</p>
+        </div>
+
+        <div class="result-block">
+          <h4>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+            Nearby Hospitals
+          </h4>
+          <ul id="hospital-list">
+            <li>Searching for hospitals near you...</li>
+          </ul>
+        </div>
+
+        <div class="result-block">
+          <h4>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2" ry="2"></rect><path d="M7 8V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"></path><line x1="12" y1="11" x2="12" y2="17"></line><line x1="9" y1="14" x2="15" y2="14"></line></svg>
+            Nearby Pharmacies
+          </h4>
+          <ul id="pharmacy-list">
+            <li>Searching for pharmacies near you...</li>
+          </ul>
+        </div>
+
+        <div class="result-block full">
+          <h4>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            Submitted Vitals Record (ESP32 + Manual)
+          </h4>
+          <p id="vitals-summary"></p>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <button class="btn-action primary" onclick="window.print()">Print Report</button>
+        <button class="btn-action secondary" onclick="resetForm()">New Assessment</button>
+      </div>
+    </div>
+
+    <!-- RIGHT SIDE: Chatbot -->
+    <div class="chat-card">
+      <div class="chat-header">
+        <div class="chat-header-dot"></div> Medical Assistant
+      </div>
+      <div class="chat-messages" id="chat-messages">
+        <div class="chat-msg bot">Hello! I am your AI assistant. Ask follow-up questions about your ESP32 vitals and triage results here.</div>
+      </div>
+      <form class="chat-input-area" onsubmit="sendChatMessage(event)">
+        <label class="chat-btn upload" title="Upload Image">
+          <input type="file" style="display:none;" id="chat-image-upload" accept="image/*">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+        </label>
+        <input type="text" class="chat-input" id="chat-input-text" placeholder="Type a message..." required>
+        <button type="submit" class="chat-btn" title="Send">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<footer>
+  NexaCare Platform &nbsp;·&nbsp; Powered by ESP32 WiFi, Machine Learning &amp; LangGraph
+</footer>
+
+<script>
+const API_BASE = 'http://localhost:8000';
+let userLocation = null;
+let readingsLocked = false;
+let currentThreadId = null;
+
+// ========== Geolocation & Live ESP32 Polling ==========
+window.addEventListener('load', () => {
+  if ("geolocation" in navigator) {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { userLocation = { lat: pos.coords.latitude, lon: pos.coords.longitude }; },
+      (err) => console.warn("Location denied:", err.message)
+    );
+  }
+  pollHardwareVitals();
+  setInterval(pollHardwareVitals, 2000);
+});
+
+function setLockedState(locked, reasonText) {
+  readingsLocked = locked;
+  const btn = document.getElementById('lock-btn');
+  btn.classList.toggle('active', locked);
+  btn.textContent = locked ? 'Unlock Live Sync' : 'Lock Values';
+  if (locked && reasonText) {
+    document.getElementById('iot-status-text').textContent = reasonText;
+  }
+}
+
+function toggleLock() {
+  setLockedState(!readingsLocked, readingsLocked ? '' : 'Locked — using frozen values');
+  if (!readingsLocked) pollHardwareVitals();
+}
+
+function markManualOverride() {
+  if (!readingsLocked) {
+    setLockedState(true, 'Manual edit detected — live sync paused');
+  }
+}
+
+async function pollHardwareVitals() {
+  const dot = document.getElementById('iot-dot');
+  const statusText = document.getElementById('iot-status-text');
+  const metaEl = document.getElementById('iot-device-meta');
+
+  try {
+    const resp = await fetch(`${API_BASE}/hardware/vitals/latest`);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+
+    if (data.status === 'waiting') {
+      dot.className = 'iot-dot';
+      if (!readingsLocked) statusText.textContent = 'Waiting for ESP32 WiFi signal...';
+      document.getElementById('live-hr').textContent = '--';
+      document.getElementById('live-spo2').textContent = '--';
+      document.getElementById('live-temp').textContent = '--';
+      metaEl.textContent = 'Device: -- | Last update: --';
+      return;
+    }
+
+    document.getElementById('live-hr').textContent = data.heart_rate;
+    document.getElementById('live-spo2').textContent = data.oxygen_saturation;
+    document.getElementById('live-temp').textContent = data.body_temperature;
+
+    const timeStr = data.received_at ? new Date(data.received_at).toLocaleTimeString() : '--';
+    metaEl.textContent = `Device: ${data.device_id || 'esp32'} | Last update: ${timeStr} (${data.age_seconds}s ago)`;
+
+    if (data.connected) {
+      dot.className = 'iot-dot live';
+      if (!readingsLocked) statusText.textContent = 'Live — ESP32 Connected via WiFi';
+    } else {
+      dot.className = 'iot-dot stale';
+      if (!readingsLocked) statusText.textContent = `Signal Stale (${data.age_seconds}s ago)`;
+    }
+
+    if (!readingsLocked) {
+      const hrInput = document.getElementById('heart_rate');
+      const spo2Input = document.getElementById('spo2');
+      const tempInput = document.getElementById('temperature');
+
+      hrInput.value = data.heart_rate;
+      spo2Input.value = data.oxygen_saturation;
+      tempInput.value = data.body_temperature;
+
+      hrInput.classList.add('esp-filled');
+      spo2Input.classList.add('esp-filled');
+      tempInput.classList.add('esp-filled');
+    }
+  } catch (err) {
+    dot.className = 'iot-dot stale';
+    if (!readingsLocked) statusText.textContent = 'Backend server unreachable on port 8000';
+  }
+}
+
+async function clearHardwareVitals() {
+  try {
+    await fetch(`${API_BASE}/hardware/vitals/latest`, { method: 'DELETE' });
+    setLockedState(false);
+    ['heart_rate', 'spo2', 'temperature'].forEach((id) => {
+      const el = document.getElementById(id);
+      el.value = '';
+      el.classList.remove('esp-filled');
+    });
+    pollHardwareVitals();
+  } catch (err) {
+    console.error('Failed to clear hardware vitals:', err);
+  }
+}
+
+// ========== File Upload Preview ==========
+function handleFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const zone = document.getElementById('upload-zone');
+  const preview = document.getElementById('upload-preview');
+  const previewImg = document.getElementById('preview-img');
+  zone.classList.add('has-file');
+  preview.style.display = 'block';
+  const reader = new FileReader();
+  reader.onload = (e) => { previewImg.src = e.target.result; };
+  reader.readAsDataURL(file);
+}
+
+// ========== Form Submission ==========
+async function handleSubmit(event) {
+  event.preventDefault();
+
+  const overlay = document.getElementById('loading-overlay');
+  overlay.classList.add('visible');
+
+  const vitals = {
+    age: parseFloat(document.getElementById('age').value),
+    heart_rate: parseFloat(document.getElementById('heart_rate').value),
+    systolic_blood_pressure: parseFloat(document.getElementById('systolic_bp').value),
+    oxygen_saturation: parseFloat(document.getElementById('spo2').value),
+    body_temperature: parseFloat(document.getElementById('temperature').value),
+    pain_level: parseInt(document.getElementById('pain_level').value),
+    chronic_disease_count: parseInt(document.getElementById('chronic_count').value),
+    previous_er_visits: parseInt(document.getElementById('prev_visits').value),
+    arrival_mode: document.getElementById('arrival_mode').value
+  };
+
+  const patientFeelings = document.getElementById('patient_feelings').value.trim();
+
+  document.getElementById('vitals-summary').innerHTML = `
+    <strong>Age:</strong> ${vitals.age} yrs &nbsp;|&nbsp;
+    <strong>HR (ESP32):</strong> ${vitals.heart_rate} bpm &nbsp;|&nbsp;
+    <strong>BP:</strong> ${vitals.systolic_blood_pressure} mmHg &nbsp;|&nbsp;
+    <strong>SpO₂ (ESP32):</strong> ${vitals.oxygen_saturation}% &nbsp;|&nbsp;
+    <strong>Temp (ESP32):</strong> ${vitals.body_temperature}°C &nbsp;|&nbsp;
+    <strong>Pain:</strong> ${vitals.pain_level}/10 &nbsp;|&nbsp;
+    <strong>Chronic:</strong> ${vitals.chronic_disease_count} &nbsp;|&nbsp;
+    <strong>ER Visits:</strong> ${vitals.previous_er_visits} &nbsp;|&nbsp;
+    <strong>Arrival:</strong> ${vitals.arrival_mode}
+  `;
+
+  try {
+    const token = localStorage.getItem('access_token') || '';
+
+    // Step 1: Call ML Prediction API (pipe.pkl)
+    const predResponse = await fetch(`${API_BASE}/predict/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify(vitals)
+    });
+    if (!predResponse.ok) throw new Error(`ML prediction error (${predResponse.status})`);
+    const prediction = await predResponse.json();
+    updateTriageBadge(prediction);
+
+    // Step 2: Call LangGraph Agent API (/chat/) with input_mode=hardware
+    try {
+      currentThreadId = "hardware-entry-" + Date.now();
+      const chatFormData = new FormData();
+      chatFormData.append('symptoms', patientFeelings || `ESP32 vitals submitted. Triage level: ${prediction.triage_label}`);
+      chatFormData.append('thread_id', currentThreadId);
+      chatFormData.append('vitals_json', JSON.stringify(vitals));
+      chatFormData.append('input_mode', 'hardware');
+      if (userLocation) chatFormData.append('location', JSON.stringify(userLocation));
+
+      const photoInput = document.getElementById('clinical_photo');
+      if (photoInput.files.length > 0) {
+        chatFormData.append('file', photoInput.files[0]);
+      }
+
+      const chatResponse = await fetch(`${API_BASE}/chat/`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` },
+        body: chatFormData
+      });
+      if (!chatResponse.ok) {
+        throw new Error(chatResponse.status === 401 ? 'Unauthorized (valid JWT login required for AI agent & visit history)' : `Chat API error (${chatResponse.status})`);
+      }
+
+      const chatData = await chatResponse.json();
+      const rawResponse = chatData.agent_response ||
+        `Based on the ML analysis, you have been classified as <strong>${prediction.triage_label}</strong> with ${prediction.probability}% confidence.`;
+
+      let hospitalHtml = '<li>No hospital search was triggered for this case.</li>';
+      let pharmacyHtml = '<li>No pharmacy search was triggered for this case.</li>';
+      let mainSummaryText = rawResponse;
+
+      const hospitalRegex = /🏥 Nearest Hospitals.*?(?=\n\n💊|\n\n\*\*|$)/s;
+      const hospMatch = rawResponse.match(hospitalRegex);
+      if (hospMatch) {
+        hospitalHtml = marked.parse(hospMatch[0]);
+        mainSummaryText = mainSummaryText.replace(hospMatch[0], '').trim();
+      }
+
+      const pharmacyRegex = /💊 Nearest Pharmacies.*?(?=\n\n🏥|\n\n\*\*|$)/s;
+      const pharmMatch = rawResponse.match(pharmacyRegex);
+      if (pharmMatch) {
+        pharmacyHtml = marked.parse(pharmMatch[0]);
+        mainSummaryText = mainSummaryText.replace(pharmMatch[0], '').trim();
+      }
+
+      document.getElementById('ai-summary').innerHTML = marked.parse(mainSummaryText);
+      document.getElementById('hospital-list').innerHTML = hospitalHtml;
+      document.getElementById('pharmacy-list').innerHTML = pharmacyHtml;
+    } catch (chatErr) {
+      document.getElementById('ai-summary').innerHTML = `
+        Based on the ML analysis (<code>pipe.pkl</code>), you have been classified as <strong>${prediction.triage_label}</strong>
+        with <strong>${prediction.probability}%</strong> confidence.<br/><br/>
+        <em>AI Agent note: ${chatErr.message}</em>
+      `;
+      document.getElementById('hospital-list').innerHTML = '<li>🏥 Hospital search unavailable.</li>';
+      document.getElementById('pharmacy-list').innerHTML = '<li>💊 Pharmacy search unavailable.</li>';
+    }
+  } catch (error) {
+    console.error("Submission error:", error);
+    document.getElementById('ai-summary').innerHTML = `
+      <strong style="color:#DC2626;">Error connecting to backend.</strong><br/>
+      Make sure FastAPI is running on port 8000:<br/>
+      <code>python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload</code>
+    `;
+  }
+
+  overlay.classList.remove('visible');
+  document.getElementById('results-section').classList.add('visible');
+  document.getElementById('results-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+function updateTriageBadge(prediction) {
+  const badge = document.getElementById('triage-badge');
+  const levelNum = document.getElementById('triage-level-num');
+  const label = document.getElementById('triage-label');
+  const pct = document.getElementById('confidence-pct');
+  const barFill = document.getElementById('confidence-bar-fill');
+
+  badge.className = 'triage-badge';
+  const level = prediction.triage_level;
+  levelNum.textContent = `L${level}`;
+  label.textContent = prediction.triage_label;
+  pct.textContent = `${prediction.probability}%`;
+  barFill.style.width = `${prediction.probability}%`;
+
+  const colors = { 0: 'var(--lime)', 1: '#FCD34D', 2: '#F97316', 3: '#DC2626' };
+  const classes = { 0: 'triage-l0', 1: 'triage-l1', 2: 'triage-l2', 3: 'triage-l3' };
+
+  badge.classList.add(classes[level] || 'triage-l0');
+  barFill.style.background = colors[level] || 'var(--lime)';
+}
+
+function resetForm() {
+  document.getElementById('vitals-form').reset();
+  document.getElementById('pain-display').textContent = '3';
+  document.getElementById('results-section').classList.remove('visible');
+  document.getElementById('upload-zone').classList.remove('has-file');
+  document.getElementById('upload-preview').style.display = 'none';
+  document.getElementById('chat-messages').innerHTML = '<div class="chat-msg bot">Hello! I am your AI assistant. Ask follow-up questions about your ESP32 vitals and triage results here.</div>';
+  setLockedState(false);
+  pollHardwareVitals();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─── Smart Nav ───
+(function() {
+  const nav = document.querySelector('nav');
+  let lastScroll = 0;
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      window.requestAnimationFrame(() => {
+        const currentScroll = window.pageYOffset;
+        nav.classList.toggle('scrolled', currentScroll > 20);
+        if (currentScroll > lastScroll && currentScroll > 100) {
+          nav.classList.add('nav-hidden');
+        } else {
+          nav.classList.remove('nav-hidden');
+        }
+        lastScroll = currentScroll;
+        ticking = false;
+      });
+      ticking = true;
+    }
+  });
+})();
+
+// ─── Chatbot Functionality ───
+async function sendChatMessage(e) {
+  e.preventDefault();
+  const input = document.getElementById('chat-input-text');
+  const msg = input.value.trim();
+  const photoInput = document.getElementById('chat-image-upload');
+  if (!msg && photoInput.files.length === 0) return;
+
+  const msgContainer = document.getElementById('chat-messages');
+  msgContainer.innerHTML += `<div class="chat-msg user">${msg || "Uploaded an image."}</div>`;
+  input.value = '';
+  msgContainer.scrollTop = msgContainer.scrollHeight;
+
+  const loaderId = 'loader-' + Date.now();
+  msgContainer.innerHTML += `<div class="chat-msg bot" id="${loaderId}">Thinking...</div>`;
+  msgContainer.scrollTop = msgContainer.scrollHeight;
+
+  try {
+    const token = localStorage.getItem('access_token');
+    const chatFormData = new FormData();
+    if (msg) chatFormData.append('symptoms', msg);
+    chatFormData.append('thread_id', currentThreadId || ("hardware-chat-" + Date.now()));
+    chatFormData.append('input_mode', 'hardware');
+
+    if (photoInput.files.length > 0) {
+      chatFormData.append('file', photoInput.files[0]);
+      photoInput.value = "";
+    }
+
+    const chatResponse = await fetch(`${API_BASE}/chat/`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}` },
+      body: chatFormData
+    });
+    if (!chatResponse.ok) throw new Error(`HTTP ${chatResponse.status}`);
+    const chatData = await chatResponse.json();
+    let rawResponse = chatData.agent_response || "I'm sorry, I couldn't process that.";
+
+    const hospitalRegex = /🏥 Nearest Hospitals.*?(?=\n\n💊|\n\n\*\*|$)/s;
+    const hospMatch = rawResponse.match(hospitalRegex);
+    if (hospMatch) {
+      document.getElementById('hospital-list').innerHTML = marked.parse(hospMatch[0]);
+      rawResponse = rawResponse.replace(hospMatch[0], '').trim();
+    }
+
+    const pharmacyRegex = /💊 Nearest Pharmacies.*?(?=\n\n🏥|\n\n\*\*|$)/s;
+    const pharmMatch = rawResponse.match(pharmacyRegex);
+    if (pharmMatch) {
+      document.getElementById('pharmacy-list').innerHTML = marked.parse(pharmMatch[0]);
+      rawResponse = rawResponse.replace(pharmMatch[0], '').trim();
+    }
+
+    document.getElementById(loaderId).innerHTML = marked.parse(rawResponse);
+  } catch (err) {
+    document.getElementById(loaderId).innerText = `Error: ${err.message}`;
+  }
+  msgContainer.scrollTop = msgContainer.scrollHeight;
+}
+</script>
+
+</body>
+</html>

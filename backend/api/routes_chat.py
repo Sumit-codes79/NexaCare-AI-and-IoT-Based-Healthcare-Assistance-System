@@ -48,6 +48,7 @@ async def chat_with_agent(
     location: str = Form("Unknown Location"),
     thread_id: Optional[str] = Form(None, description="Provide a thread ID to continue a conversation"),
     vitals_json: Optional[str] = Form(None, description="JSON string of PatientVitals"),
+    input_mode: str = Form("manual", description="Source mode of vitals: 'manual' or 'hardware'"),
     file: Optional[UploadFile] = File(None, description="Optional prescription or lab report image"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
@@ -156,7 +157,7 @@ async def chat_with_agent(
                 location_string=location_string,
                 # Session metadata
                 arrival_mode=vitals_dict.get("arrival_mode"),
-                input_mode="manual",
+                input_mode=input_mode if input_mode in ("manual", "hardware") else "manual",
                 ocr_extracted=bool(result.get("ocr_text")),
             )
             db.add(new_visit)
