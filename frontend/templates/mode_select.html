@@ -351,9 +351,8 @@
     </div>
 
     <div class="mode-cards">
-      <!-- HARDWARE MODE (Coming Soon) -->
-      <div class="mode-card hardware"
-        onclick="alert('Hardware mode is coming soon! The IoT band integration is under development.')">
+      <!-- HARDWARE MODE (ESP32 WiFi Live) -->
+      <a href="hardware_entry.html" class="mode-card hardware">
         <div class="mode-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
             <rect x="6" y="4" width="12" height="16" rx="2" ry="2"></rect>
@@ -364,12 +363,9 @@
           </svg>
         </div>
         <h3>Hardware Mode</h3>
-        <p>Automatically fetch your vital signs from the connected IoT health band via Bluetooth or WiFi.</p>
-        <span class="mode-badge">Auto-Fetch</span>
-        <div class="coming-soon-overlay">
-          <div class="coming-soon-tag">Coming Soon</div>
-        </div>
-      </div>
+        <p>Receive heart rate, SpO₂, and temperature live from your ESP32 over WiFi and complete remaining vitals manually.</p>
+        <span class="mode-badge">ESP32 WiFi Live</span>
+      </a>
 
       <!-- MANUAL MODE -->
       <a href="manual_entry.html" class="mode-card manual">
