@@ -5,7 +5,6 @@ from backend.api.routes_predict import router as predict_router
 from backend.api.routes_chat import router as chat_router
 from backend.api.routes_auth import router as auth_router
 from backend.api.routes_user import router as user_router
-from backend.api.routes_hardware import router as hardware_router
 from backend.db.database import engine, Base
 
 # Create database tables
@@ -34,7 +33,6 @@ app.include_router(auth_router)
 app.include_router(user_router)
 app.include_router(predict_router)
 app.include_router(chat_router)
-app.include_router(hardware_router)
 
 @app.get("/")
 async def root():
@@ -43,4 +41,4 @@ async def root():
 if __name__ == "__main__":
     import uvicorn
     # Make sure to run this from the root directory so 'backend' is in PYTHONPATH
-    uvicorn.run("backend.main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("backend.main:app", host="127.0.0.1", port=8000, reload=True)
