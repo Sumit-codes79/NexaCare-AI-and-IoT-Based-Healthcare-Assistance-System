@@ -221,10 +221,20 @@
 
   async function fetchHistory() {
     const token = localStorage.getItem('access_token');
+    if (!token || token === 'dummy_token') {
+      localStorage.removeItem('access_token');
+      window.location.href = 'login.html';
+      return;
+    }
     try {
       const response = await fetch('http://localhost:8000/user/history', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
+      if (response.status === 401) {
+        localStorage.removeItem('access_token');
+        window.location.href = 'login.html';
+        return;
+      }
       
       if (response.ok) {
         const data = await response.json();

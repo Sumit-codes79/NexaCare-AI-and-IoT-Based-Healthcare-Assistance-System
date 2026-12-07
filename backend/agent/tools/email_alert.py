@@ -107,7 +107,7 @@ def send_visit_summary_email(user_email: str, ai_summary: str, triage_label: str
             print(f"Could not attach logo: {e}")
         
         # Connect to Gmail's SMTP server
-        server = smtplib.SMTP('smtp.gmail.com', 587)
+        server = smtplib.SMTP('smtp.gmail.com', 587, timeout=10)
         server.starttls()
         server.login(sender_email, app_password)
         server.send_message(msg)

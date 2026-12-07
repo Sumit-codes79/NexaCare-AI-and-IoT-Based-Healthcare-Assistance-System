@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Depends
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Depends, BackgroundTasks
 from typing import Optional
 from sqlalchemy.orm import Session
 import json
@@ -6,7 +6,7 @@ from pydantic import ValidationError
 import uuid
 import httpx
 import logging
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import HumanMessage, ToolMessage
 
 from backend.ml.schema import PatientVitals
 from backend.agent.graph import clinical_agent
@@ -42,8 +42,21 @@ async def _reverse_geocode(lat: float, lon: float) -> str:
         return "Unknown"
 
 
+def _send_email_background(user_email: str, ai_summary: str, triage_label: str) -> None:
+    """Dispatches the visit summary email without blocking the HTTP response."""
+    try:
+        send_visit_summary_email.invoke({
+            "user_email": user_email,
+            "ai_summary": ai_summary,
+            "triage_label": triage_label
+        })
+    except Exception as e:
+        logger.error(f"Failed to send email summary: {e}")
+
+
 @router.post("/")
 async def chat_with_agent(
+    background_tasks: BackgroundTasks,
     symptoms: str = Form(...),
     location: str = Form("Unknown Location"),
     thread_id: Optional[str] = Form(None, description="Provide a thread ID to continue a conversation"),
@@ -127,6 +140,17 @@ async def chat_with_agent(
         
         # The final message in the state is the agent's response
         final_message = result["messages"][-1].content if result.get("messages") else "No response generated."
+
+        # Extract raw tool outputs from ToolMessages so frontend hospital/pharmacy panels always populate reliably
+        hospitals_md = None
+        pharmacies_md = None
+        for msg in result.get("messages", []):
+            if isinstance(msg, ToolMessage) or getattr(msg, "type", "") == "tool":
+                tool_name = getattr(msg, "name", "")
+                if tool_name == "hospital_locator" and msg.content:
+                    hospitals_md = msg.content
+                elif tool_name == "pharmacy_locator" and msg.content:
+                    pharmacies_md = msg.content
         
         # Extract ML prediction safely
         ml_pred = result.get("ml_prediction")
@@ -162,22 +186,17 @@ async def chat_with_agent(
             )
             db.add(new_visit)
             db.commit()
-            
-            # Send summary email for EVERY NEW visit
-            try:
-                send_visit_summary_email.invoke({
-                    "user_email": current_user.email,
-                    "ai_summary": final_message,
-                    "triage_label": triage_label
-                })
-            except Exception as e:
-                logger.error(f"Failed to send email summary: {e}")
+
+            # Send summary email asynchronously for EVERY NEW visit
+            background_tasks.add_task(_send_email_background, current_user.email, final_message, triage_label)
             
         return {
             "thread_id": current_thread_id,
             "ml_prediction": result.get("ml_prediction"),
             "ocr_extracted": bool(result.get("ocr_text")),
-            "agent_response": final_message
+            "agent_response": final_message,
+            "hospitals_md": hospitals_md,
+            "pharmacies_md": pharmacies_md,
         }
     except Exception as e:
         import traceback

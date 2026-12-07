@@ -1,4 +1,4 @@
-from langchain_core.messages import SystemMessage, HumanMessage
+from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 from langchain_groq import ChatGroq
 from backend.agent.state import AgentState
 from backend.core.config import settings
@@ -44,7 +44,12 @@ def chatbot_node(state: AgentState) -> dict:
     visit_history = state.get("visit_history", [])
     
     context_str = "\n".join(retrieved_context) if retrieved_context else "No specific guidelines retrieved."
-    triage_info = f"Level: {ml_prediction.triage_label} (Probability: {ml_prediction.probability}%)" if ml_prediction else "Not provided"
+    if isinstance(ml_prediction, dict):
+        triage_info = f"Level: {ml_prediction.get('triage_label', 'Unknown')} (Probability: {ml_prediction.get('probability', 'N/A')}%)"
+    elif ml_prediction:
+        triage_info = f"Level: {ml_prediction.triage_label} (Probability: {ml_prediction.probability}%)"
+    else:
+        triage_info = "Not provided"
     
     # Format Patient Profile
     profile_str = "No profile available."
@@ -58,15 +63,41 @@ def chatbot_node(state: AgentState) -> dict:
         for visit in visit_history[-3:]: # Get last 3 visits
             history_str += f"- [Date: {visit.get('timestamp')}] Symptoms: {visit.get('symptoms')}, Triage: {visit.get('triage_label')}\n"
 
+    is_follow_up = state.get("vitals") is None
+
+    if is_follow_up:
+        mode_instructions = f"""
+**Chat Mode (Conversational Follow-Up):**
+- Respond like a helpful, empathetic clinical assistant in a live chatbox — warm, natural, and direct.
+- **Keep it SHORT**: 2 to 4 concise sentences (or at most 3 brief bullets, max ~70 words total).
+- **NEVER use Markdown tables (`| ... |`)**, multi-section essays, or repeat the whole triage report.
+- Ground your answer in the patient's profile, chronic conditions, vitals, OCR text, and clinical guidelines above.
+- Only call `hospital_locator` or `pharmacy_locator` if the user explicitly asks for nearby hospitals, pharmacies, or where to buy medicine AND `{user_location}` is a real location (not "Unknown" or "Unknown Location").
+- Do not invent medical facts; remind them gently to confirm medication changes with a doctor when relevant.
+"""
+    else:
+        mode_instructions = f"""
+**Initial Clinical Assessment Mode:**
+1. Tools (`hospital_locator`, `pharmacy_locator`):
+   - If `{user_location}` is a real location (NOT "Unknown" or "Unknown Location"), **ALWAYS call BOTH `hospital_locator` AND `pharmacy_locator`** (use any medication from OCR text, or a relevant general medication like `"Paracetamol"` or `"Aspirin"` if none is specified).
+   - If `{user_location}` is "Unknown" or "Unknown Location", do NOT call location tools unless a city/area is mentioned.
+   - When you call these tools, include their results under `🏥 Nearest Hospitals` and `💊 Nearest Pharmacies`.
+2. Format your clinical summary cleanly and concisely for easy scanning (**NO Markdown tables**):
+   - **Clinical Impression:** 1-2 short sentences tying together symptoms, vitals, ML triage level, and chronic conditions.
+   - **Recommended Next Steps:** 2-3 crisp, practical bullet points.
+   - **Warning Signs:** 2 brief red-flag symptoms that require immediate emergency care.
+3. Always ground reasoning in the retrieved clinical guidelines. If triage is emergent, strongly advise immediate ER care.
+4. Keep the clinical summary crisp (~100-140 words max before hospital/pharmacy lists) — the user can chat for follow-ups.
+"""
+
     system_prompt = f"""
-You are an advanced clinical decision-support agent.
-Your job is to analyze patient symptoms, ML triage predictions, and retrieved medical guidelines to advise the user.
+You are NexaCare, an advanced clinical decision-support assistant.
 
 ### Patient Details:
 {profile_str}
 
 ### Current Visit:
-- Symptoms: {symptoms}
+- Symptoms / Query: {symptoms}
 - Location: {user_location}
 - Scanned Document Text: {ocr_text if ocr_text else "None"}
 
@@ -79,15 +110,7 @@ Your job is to analyze patient symptoms, ML triage predictions, and retrieved me
 ### Clinical Guidelines Context:
 {context_str}
 
-**Instructions:**
-1. You have access to tools (hospital_locator, pharmacy_locator). **ALWAYS** call both tools to find nearby hospitals and pharmacies for the patient, regardless of their severity.
-2. ALWAYS use the provided context to explain your reasoning.
-3. If the triage level is emergent, strongly advise them to go to the hospital immediately.
-4. You MUST include the tool results in your final response under these exact Markdown headers:
-   `🏥 Nearest Hospitals`
-   `💊 Nearest Pharmacies`
-5. Do not invent medical facts. You are an assistant, not a doctor.
-6. Keep your initial response extremely concise (about 50% of your normal length). Provide only the most critical information, as the user can ask follow-up questions in the chatbox if they have any doubts.
+{mode_instructions}
 """
 
     # We inject the SystemMessage at the start of the message history
@@ -101,4 +124,4 @@ Your job is to analyze patient symptoms, ML triage predictions, and retrieved me
         return {"messages": [response]}
     except Exception as e:
         logger.error(f"Error during LLM reasoning: {e}")
-        return {"messages": [SystemMessage(content=f"Error generating response: {e}")]}
+        return {"messages": [AIMessage(content=f"Error generating response: {e}")]}

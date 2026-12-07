@@ -8,6 +8,6 @@ class Settings:
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
     # Default model names
     GROQ_MODEL = os.getenv("GROQ_MODEL", "llama3-70b-8192")
-    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-pro")
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3-flash-preview")
 
 settings = Settings()

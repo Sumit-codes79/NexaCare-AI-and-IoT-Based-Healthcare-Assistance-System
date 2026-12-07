@@ -145,7 +145,10 @@
 
 <script>
   const token = localStorage.getItem('access_token');
-  if (!token) { window.location.href = 'login.html'; }
+  if (!token || token === 'dummy_token') {
+    localStorage.removeItem('access_token');
+    window.location.href = 'login.html';
+  }
   function logout() { localStorage.removeItem('access_token'); window.location.href = 'login.html'; }
 </script>
 

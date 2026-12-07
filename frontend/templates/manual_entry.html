@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Manual Vitals Entry - NexaCare</title>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet"/>
-  <!-- Markdown parser for rendering AI responses -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -20,8 +19,8 @@
       --text-muted: #5A7A6A;
       --border:     #D8D0C4;
     }
-    html { scroll-behavior: smooth; }
-    body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--forest); }
+    html, body { scroll-behavior: smooth; overflow-x: hidden; width: 100%; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--forest); line-height: 1.5; }
 
     /* NAV */
     nav {
@@ -29,7 +28,7 @@
       background: rgba(245, 240, 232, 0.96); backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between;
-      padding: 0 4rem; height: 64px;
+      padding: 0 2.5rem; height: 64px;
       transition: transform 0.35s ease, box-shadow 0.3s;
       transform: translateY(0);
     }
@@ -38,9 +37,6 @@
     .nav-brand {
       font-family: 'Playfair Display', serif; font-weight: 700; font-size: 1.6rem;
       color: var(--forest); display: flex; align-items: center; gap: 8px; text-decoration: none;
-    }
-    .nav-brand-dot {
-      width: 10px; height: 10px; background: var(--lime); border-radius: 50%; display: inline-block;
     }
     .btn-ghost {
       background: transparent; color: var(--forest); font-weight: 700; font-size: 0.9rem;
@@ -54,7 +50,7 @@
     .page-tag {
       display: inline-flex; align-items: center; gap: 8px;
       color: var(--forest-l); font-size: 0.8rem; font-weight: 700;
-      text-transform: uppercase; margin-bottom: 0.2rem;
+      text-transform: uppercase; margin-bottom: 0.3rem;
     }
     .page-tag::before { content: ''; width: 24px; height: 2px; background: var(--lime); border-radius: 2px; }
     .page-header h1 {
@@ -62,47 +58,102 @@
       font-weight: 700; color: var(--forest); margin-bottom: 0.5rem; line-height: 1.1;
     }
     .page-header h1 span { color: var(--forest-l); font-style: italic; }
-    .page-header p { color: var(--text-muted); font-size: 1.1rem; max-width: 600px; margin: 0 auto; line-height: 1.4; }
+    .page-header p { color: var(--text-muted); font-size: 1.05rem; max-width: 660px; margin: 0 auto; line-height: 1.5; }
 
     /* FORM CONTAINER */
-    .form-wrapper { max-width: 1400px; margin: 0 auto; padding: 0.5rem 2rem 2rem; animation: fadeUp 0.7s ease 0.1s both; }
+    .form-wrapper { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0.5rem 1.5rem 2.5rem; animation: fadeUp 0.7s ease 0.1s both; }
     .form-card {
-      background: var(--white); border-radius: 24px; padding: 3.5rem 3rem;
-      border: 1px solid var(--border); box-shadow: 0 20px 50px rgba(27,61,47,0.08);
+      background: var(--white); border-radius: 22px; padding: 2.25rem;
+      border: 1px solid var(--border); box-shadow: 0 16px 40px rgba(27,61,47,0.07);
     }
+
+    /* LIVE VITALS SUMMARY PANEL */
+    .iot-panel {
+      background: var(--forest); color: var(--white); border-radius: 20px;
+      padding: 1.75rem 2rem; margin-bottom: 2.25rem;
+      box-shadow: 0 12px 30px rgba(27,61,47,0.16);
+    }
+    .iot-panel-top {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 1rem; margin-bottom: 1.4rem;
+    }
+    .iot-status-pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: rgba(255,255,255,0.12); padding: 8px 16px; border-radius: 50px;
+      font-size: 0.88rem; font-weight: 700;
+    }
+    .iot-dot {
+      width: 10px; height: 10px; border-radius: 50%; background: var(--lime);
+      animation: pulse 1.6s infinite;
+    }
+    .iot-dot.stale { background: #F97316; animation: none; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.25); }
+    }
+    .iot-controls { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+    .iot-btn {
+      background: rgba(255,255,255,0.12); color: var(--white);
+      border: 1px solid rgba(255,255,255,0.25); border-radius: 50px;
+      padding: 0.5rem 1.1rem; font-size: 0.82rem; font-weight: 700;
+      cursor: pointer; font-family: inherit; transition: all 0.2s;
+    }
+    .iot-btn:hover { background: var(--lime); color: var(--forest); border-color: var(--lime); }
+
+    .iot-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+    .iot-metric-card {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 14px; padding: 1.15rem 1.35rem;
+    }
+    .iot-metric-label { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.78; margin-bottom: 0.35rem; }
+    .iot-metric-value { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; color: var(--lime); }
+    .iot-metric-unit { font-family: 'DM Sans', sans-serif; font-size: 0.85rem; color: var(--cream); opacity: 0.8; margin-left: 4px; }
+    .iot-meta {
+      margin-top: 1.1rem; font-size: 0.82rem; opacity: 0.84;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem;
+    }
+    .iot-meta code { background: rgba(0,0,0,0.25); padding: 2px 8px; border-radius: 6px; color: var(--lime); }
 
     /* SECTION TITLES inside form */
     .form-section-title {
-      font-family: 'Playfair Display', serif; font-size: 1.4rem; font-weight: 700;
-      color: var(--forest); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 12px;
+      font-family: 'Playfair Display', serif; font-size: 1.35rem; font-weight: 700;
+      color: var(--forest); margin-bottom: 0.45rem; display: flex; align-items: center; gap: 12px;
     }
     .form-section-title .icon {
       width: 36px; height: 36px; border-radius: 10px; background: var(--cream);
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
     .form-section-title .icon svg { width: 20px; height: 20px; stroke: var(--forest); }
-    .form-section-sub { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 2rem; line-height: 1.5; }
-    .form-divider { border: none; border-top: 1px solid var(--border); margin: 3rem 0; }
+    .form-section-sub { color: var(--text-muted); font-size: 0.94rem; margin-bottom: 1.75rem; line-height: 1.5; }
+    .form-divider { border: none; border-top: 1px solid var(--border); margin: 2.5rem 0; }
+
+    .badge-manual {
+      display: inline-block; background: var(--cream-d); color: var(--text-muted);
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 2px 8px; border-radius: 50px; margin-left: 4px; border: 1px solid var(--border);
+    }
 
     /* FORM GRID */
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; }
-    .form-group { display: flex; flex-direction: column; }
+    .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+    .form-group { display: flex; flex-direction: column; min-width: 0; }
     .form-group.full { grid-column: 1 / -1; }
     .form-group label {
-      font-size: 0.9rem; font-weight: 700; color: var(--forest);
-      margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+      font-size: 0.88rem; font-weight: 700; color: var(--forest);
+      margin-bottom: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
     }
-    .form-group label .unit { font-weight: 400; color: var(--text-muted); font-size: 0.8rem; }
+    .form-group label .unit { font-weight: 400; color: var(--text-muted); font-size: 0.78rem; }
     .form-group input, .form-group select, .form-group textarea {
-      padding: 0.9rem 1.1rem; border: 1px solid transparent; border-radius: 12px;
-      font-family: 'DM Sans', sans-serif; font-size: 1rem; color: var(--forest);
+      width: 100%; min-width: 0;
+      padding: 0.85rem 1rem; border: 1px solid transparent; border-radius: 12px;
+      font-family: 'DM Sans', sans-serif; font-size: 0.96rem; color: var(--forest);
       background: var(--cream-d); outline: none; transition: all 0.2s ease;
     }
+    .form-group input.filled { background: #F4FBE3; border-color: var(--lime-d); }
     .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
       background: var(--white); border-color: var(--lime); box-shadow: 0 0 0 4px rgba(200, 230, 74, 0.2);
     }
     .form-group input::placeholder, .form-group textarea::placeholder { color: var(--text-muted); opacity: 0.7; }
-    .form-group textarea { resize: vertical; min-height: 120px; }
+    .form-group textarea { resize: vertical; min-height: 110px; }
 
     /* PAIN SLIDER */
     .pain-slider-container { display: flex; align-items: center; gap: 1.5rem; }
@@ -123,129 +174,221 @@
 
     /* FILE UPLOAD */
     .upload-zone {
-      border: 2px dashed var(--border); border-radius: 16px; padding: 2.5rem 2rem;
+      border: 2px dashed var(--border); border-radius: 16px; padding: 2.25rem 1.75rem;
       text-align: center; cursor: pointer; transition: all 0.2s;
       background: var(--cream-d); position: relative;
     }
     .upload-zone:hover { border-color: var(--lime); background: var(--cream); }
     .upload-zone.has-file { border-color: var(--lime); border-style: solid; background: var(--white); }
     .upload-zone input[type="file"] { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-    .upload-icon svg { width: 48px; height: 48px; stroke: var(--forest); margin-bottom: 1rem; }
+    .upload-icon svg { width: 44px; height: 44px; stroke: var(--forest); margin-bottom: 0.85rem; }
     .upload-text { color: var(--text-muted); font-size: 0.95rem; line-height: 1.5; }
     .upload-text strong { color: var(--forest); font-weight: 700; }
     .upload-preview {
-      margin-top: 1.5rem; display: none; border-radius: 12px; overflow: hidden;
-      max-height: 250px; box-shadow: 0 4px 15px rgba(27,61,47,0.1);
+      margin-top: 1.25rem; display: none; border-radius: 12px; overflow: hidden;
+      max-height: 240px; box-shadow: 0 4px 15px rgba(27,61,47,0.1);
     }
-    .upload-preview img { width: 100%; height: auto; display: block; object-fit: cover; max-height: 250px; }
+    .upload-preview img { width: 100%; height: auto; display: block; object-fit: contain; max-height: 240px; background: var(--cream); }
 
     /* SUBMIT */
-    .submit-area { margin-top: 3rem; display: flex; justify-content: center; gap: 1.5rem; }
+    .submit-area { margin-top: 2.5rem; display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap; }
     .btn-submit {
       background: var(--forest); color: var(--white); font-weight: 700; font-size: 1.05rem;
-      padding: 1rem 3rem; border-radius: 50px; border: none; cursor: pointer; font-family: inherit;
+      padding: 1rem 2.75rem; border-radius: 50px; border: none; cursor: pointer; font-family: inherit;
       transition: all 0.25s ease; display: flex; align-items: center; gap: 10px;
     }
     .btn-submit:hover { background: var(--lime); color: var(--forest); transform: translateY(-2px); box-shadow: 0 10px 20px rgba(27,61,47,0.1); }
     .btn-submit:disabled { background: var(--border); color: var(--text-muted); cursor: not-allowed; transform: none; box-shadow: none; }
-    
     .btn-back {
       background: transparent; color: var(--forest); font-weight: 700; font-size: 1rem;
-      padding: 1rem 2.5rem; border-radius: 50px; border: 1px solid var(--border); cursor: pointer;
+      padding: 1rem 2.25rem; border-radius: 50px; border: 1px solid var(--border); cursor: pointer;
       font-family: inherit; text-decoration: none; transition: all 0.2s; display: flex; align-items: center;
     }
     .btn-back:hover { border-color: var(--forest); background: var(--white); }
 
-    /* ============ RESULTS SECTION ============ */
+    /* RESULTS SECTION */
     .results-section {
-      max-width: 1200px; margin: 0 auto; padding: 0 2rem 4rem;
+      width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 1.5rem 3.5rem;
       display: none;
     }
     .results-section.visible { display: block; animation: fadeUp 0.7s ease both; }
-
-    .results-layout {
-      display: grid; grid-template-columns: 1fr 380px; gap: 2rem; align-items: start;
-    }
-
+    .results-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 1.75rem; align-items: start; }
     .results-card {
-      background: var(--white); border-radius: 24px; padding: 2.5rem;
-      border: 1px solid var(--border); box-shadow: 0 20px 50px rgba(27,61,47,0.08);
+      background: var(--white); border-radius: 22px; padding: 2rem;
+      border: 1px solid var(--border); box-shadow: 0 16px 40px rgba(27,61,47,0.07);
+      min-width: 0; overflow: hidden;
     }
 
-    /* CHATBOT CSS */
+    /* CHATBOT (Modern Clinical Assistant Widget) */
     .chat-card {
-      background: var(--white); border-radius: 24px;
-      border: 1px solid var(--border); box-shadow: 0 20px 50px rgba(27,61,47,0.08);
-      display: flex; flex-direction: column; height: 600px; position: sticky; top: 80px; overflow: hidden;
+      background: #ffffff; border-radius: 22px;
+      border: 1px solid rgba(27,61,47,0.10); box-shadow: 0 18px 42px rgba(27,61,47,0.10);
+      display: flex; flex-direction: column;
+      height: calc(100vh - 110px); max-height: 610px; min-height: 460px;
+      position: sticky; top: 84px; overflow: hidden; min-width: 0;
     }
     .chat-header {
-      background: var(--forest); color: var(--white); padding: 1.2rem;
-      font-weight: 700; display: flex; align-items: center; gap: 10px;
+      position: relative;
+      background: linear-gradient(135deg, #132F24 0%, #1E4D3A 55%, #2D6D52 100%);
+      color: #ffffff; padding: 16px 18px 24px;
     }
-    .chat-header-dot { width: 10px; height: 10px; background: var(--lime); border-radius: 50%; }
+    .nc-chat-header-top { display: flex; align-items: center; gap: 12px; }
+    .nc-chat-avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: rgba(255,255,255,0.16); border: 2px solid rgba(200,230,74,0.85);
+      color: #ffffff; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+    }
+    .nc-chat-title-wrap { min-width: 0; flex: 1; }
+    .nc-chat-title { font-size: 15px; font-weight: 700; color: #ffffff; line-height: 1.2; }
+    .nc-chat-status { display: flex; align-items: center; gap: 7px; margin-top: 4px; font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.9); }
+    .chat-header-dot {
+      width: 8px; height: 8px; background: var(--lime); border-radius: 50%;
+      box-shadow: 0 0 0 3px rgba(200,230,74,0.28); display: inline-block; flex-shrink: 0;
+    }
+    .nc-chat-reset {
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.10);
+      color: #ffffff; font-size: 14px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: background 0.2s, transform 0.2s; flex-shrink: 0;
+    }
+    .nc-chat-reset:hover { background: rgba(255,255,255,0.24); transform: rotate(30deg); }
+    .nc-chat-wave { position: absolute; left: 0; bottom: -1px; width: 100%; height: 16px; display: block; pointer-events: none; }
+
     .chat-messages {
-      flex: 1; padding: 1.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem;
-      background: var(--cream-d);
+      flex: 1; padding: 14px 16px; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 12px;
+      background: #ffffff;
     }
-    .chat-msg { max-width: 85%; padding: 12px 16px; border-radius: 12px; font-size: 0.9rem; line-height: 1.5; }
-    .chat-msg p { margin-bottom: 0.5em; }
+    .chat-msg { max-width: 88%; padding: 11px 14px; font-size: 0.88rem; line-height: 1.55; overflow-wrap: anywhere; word-break: break-word; }
+    .chat-msg table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 0.78rem; margin: 0.4rem 0; }
+    .chat-msg th, .chat-msg td { border: 1px solid var(--border); padding: 4px 6px; text-align: left; }
+    .chat-msg p { margin-bottom: 0.45em; }
     .chat-msg p:last-child { margin-bottom: 0; }
-    .chat-msg.bot { background: var(--white); border: 1px solid var(--border); align-self: flex-start; border-bottom-left-radius: 4px; }
-    .chat-msg.user { background: var(--forest); color: var(--white); align-self: flex-end; border-bottom-right-radius: 4px; }
+    .chat-msg ul, .chat-msg ol { padding-left: 1.15rem; margin: 0.35rem 0; }
+    .chat-msg.bot { background: #F1F4F2; color: #1E3A2F; align-self: flex-start; border-radius: 16px 16px 16px 4px; box-shadow: 0 2px 6px rgba(27,61,47,0.04); }
+    .chat-msg.user { background: linear-gradient(135deg, #1B3D2F 0%, #2A5A42 100%); color: var(--white); align-self: flex-end; border-radius: 16px 16px 4px 16px; box-shadow: 0 4px 12px rgba(27,61,47,0.16); }
+
+    .nc-chat-prompts {
+      padding: 8px 14px 10px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; background: #ffffff;
+    }
+    .nc-chat-prompts button {
+      border: 1.5px solid #2A5A42; background: #ffffff; border-radius: 999px;
+      padding: 6px 12px; color: #1B3D2F; font-size: 11.5px; font-weight: 600;
+      font-family: inherit; cursor: pointer; transition: all 0.18s ease;
+    }
+    .nc-chat-prompts button:hover { background: #1B3D2F; color: #ffffff; transform: translateY(-1px); box-shadow: 0 4px 10px rgba(27,61,47,0.16); }
+
     .chat-input-area {
-      padding: 1rem; background: var(--white); border-top: 1px solid var(--border);
-      display: flex; gap: 10px; align-items: center;
+      padding: 10px 14px 8px; background: #ffffff; border-top: 1px solid #ECEEEB;
+      display: flex; gap: 8px; align-items: center;
     }
     .chat-input {
-      flex: 1; padding: 10px 15px; border: 1px solid var(--border); border-radius: 50px;
-      outline: none; font-family: inherit; font-size: 0.9rem;
+      flex: 1; min-width: 0; padding: 10px 15px; border: none; border-radius: 999px;
+      outline: none; font-family: inherit; font-size: 0.9rem; background: #F6F8F6; color: var(--forest);
     }
-    .chat-input:focus { border-color: var(--lime); }
+    .chat-input:focus { background: var(--white); box-shadow: 0 0 0 2px rgba(42,90,66,0.18); }
     .chat-btn {
-      width: 40px; height: 40px; min-width: 40px; border-radius: 50%; background: var(--lime);
-      display: flex; align-items: center; justify-content: center; border: none; cursor: pointer; color: var(--forest);
+      width: 40px; height: 40px; min-width: 40px; border-radius: 50%;
+      background: linear-gradient(135deg, #2A5A42 0%, #1B3D2F 100%);
+      display: flex; align-items: center; justify-content: center; border: none; cursor: pointer; color: #ffffff;
+      box-shadow: 0 6px 14px rgba(27,61,47,0.24); transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
-    .chat-btn:hover { background: var(--lime-d); }
-    .chat-btn.upload { background: var(--cream); border: 1px solid var(--border); }
-    .chat-btn.upload:hover { background: var(--cream-d); }
-    .results-header { display: flex; align-items: center; gap: 2rem; margin-bottom: 2.5rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+    .chat-btn:hover { transform: translateY(-1px) scale(1.04); box-shadow: 0 8px 18px rgba(27,61,47,0.32); }
+    .chat-btn.upload { background: #F1F4F2; color: #1B3D2F; box-shadow: none; width: 36px; height: 36px; min-width: 36px; }
+    .chat-btn.upload:hover { background: #E3EBE5; transform: none; box-shadow: none; }
+
+    .nc-chat-footnote {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 9.5px; padding: 4px 16px 10px; background: #ffffff; color: var(--text-muted);
+    }
+    .nc-chat-footnote strong { font-size: 9px; letter-spacing: 0.06em; color: #2A5A42; font-weight: 700; white-space: nowrap; }
+    .nc-chat-attach-pill {
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 14px; background: #EDF4E9; font-size: 11px; color: var(--forest);
+    }
+    .nc-chat-attach-pill button { border: none; background: transparent; color: var(--forest); font-weight: 700; cursor: pointer; }
+    .nc-typing { display: inline-flex; gap: 4px; align-items: center; }
+    .nc-typing i { width: 6px; height: 6px; border-radius: 50%; background: #2A5A42; animation: nc-dot 1s ease-in-out infinite; display: inline-block; }
+    .nc-typing i:nth-child(2) { animation-delay: 0.15s; }
+    .nc-typing i:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes nc-dot { 0%, 80%, 100% { opacity: 0.3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+
+    /* TRIAGE HEADER */
+    .results-header { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1.75rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
     .triage-badge {
-      width: 100px; height: 100px; border-radius: 50%; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 10px 20px rgba(27,61,47,0.1);
+      width: 88px; height: 88px; border-radius: 50%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 8px 20px rgba(27,61,47,0.12);
     }
-    .triage-badge .level { font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: 700; line-height: 1; }
-    .triage-badge .label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.9; margin-top: 4px; }
-    
-    /* Level colors - customized for new theme */
+    .triage-badge .level { font-family: 'Playfair Display', serif; font-size: 2.1rem; font-weight: 700; line-height: 1; }
+    .triage-badge .label { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.9; margin-top: 3px; }
     .triage-l0 { background: var(--lime); color: var(--forest); }
     .triage-l1 { background: #FCD34D; color: var(--forest); }
     .triage-l2 { background: #F97316; color: var(--white); }
     .triage-l3 { background: #DC2626; color: var(--white); }
 
-    .results-title-area h2 { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 700; color: var(--forest); }
-    .results-title-area p { color: var(--text-muted); font-size: 0.95rem; margin-top: 8px; }
-    .confidence-bar { margin-top: 12px; background: var(--cream-d); border-radius: 50px; height: 10px; width: 250px; overflow: hidden; }
+    .results-title-area { min-width: 0; flex: 1; }
+    .results-title-area h2 { font-family: 'Playfair Display', serif; font-size: 1.65rem; font-weight: 700; color: var(--forest); line-height: 1.2; }
+    .results-title-area p { color: var(--text-muted); font-size: 0.92rem; margin-top: 6px; }
+    .confidence-bar { margin-top: 10px; background: var(--cream-d); border-radius: 50px; height: 9px; width: 100%; max-width: 260px; overflow: hidden; }
     .confidence-fill { height: 100%; border-radius: 50px; transition: width 1s ease; }
 
-    /* Results Grid */
-    .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
-    .result-block { background: var(--cream); border-radius: 16px; padding: 2rem; border: 1px solid var(--border); }
+    /* RESULTS GRID */
+    .results-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+    .result-block {
+      background: var(--cream); border-radius: 16px; padding: 1.4rem 1.5rem;
+      border: 1px solid var(--border); min-width: 0; overflow: hidden;
+    }
     .result-block.full { grid-column: 1 / -1; }
     .result-block h4 {
-      font-size: 1rem; font-weight: 700; color: var(--forest);
-      text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1.2rem;
-      display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 0.8rem;
+      font-size: 0.92rem; font-weight: 700; color: var(--forest);
+      text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1rem;
+      display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 0.65rem;
     }
-    .result-block p, .result-block ul { color: var(--text-muted); font-size: 1rem; line-height: 1.7; font-weight: 400; }
-    .result-block ul { list-style: none; padding: 0; }
-    .result-block ul li { padding: 8px 0; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 8px; }
-    .result-block ul li:last-child { border-bottom: none; }
-    .result-block a { color: var(--forest); font-weight: 700; }
-    .result-block strong { color: var(--forest); }
+    .markdown-body { color: var(--forest-l); font-size: 0.94rem; line-height: 1.65; overflow-wrap: anywhere; }
+    .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 {
+      font-family: 'Playfair Display', serif; color: var(--forest);
+      margin: 0.9rem 0 0.4rem; font-size: 1.05rem; text-transform: none; letter-spacing: 0; border: none; padding: 0;
+    }
+    .markdown-body h1:first-child, .markdown-body h2:first-child, .markdown-body h3:first-child { margin-top: 0; }
+    .markdown-body p { margin-bottom: 0.65rem; color: var(--forest-l); }
+    .markdown-body p:last-child { margin-bottom: 0; }
+    .markdown-body ul, .markdown-body ol { margin: 0.4rem 0 0.75rem 1.25rem; padding: 0; list-style: disc; }
+    .markdown-body ol { list-style: decimal; }
+    .markdown-body li { margin-bottom: 0.35rem; color: var(--forest-l); display: list-item; border: none; padding: 0; }
+    .markdown-body strong { color: var(--forest); font-weight: 700; }
+    .markdown-body a { color: var(--forest); font-weight: 700; word-break: break-all; }
+    .markdown-body code, .markdown-body pre { max-width: 100%; overflow-wrap: anywhere; white-space: pre-wrap; background: var(--white); padding: 2px 6px; border-radius: 5px; font-size: 0.86em; }
+    .markdown-body table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 0.85rem; margin: 0.6rem 0; background: var(--white); border-radius: 8px; }
+    .markdown-body th, .markdown-body td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+    .markdown-body hr { border: none; border-top: 1px solid var(--border); margin: 0.9rem 0; }
 
-    .result-actions { display: flex; gap: 1rem; margin-top: 3rem; flex-wrap: wrap; justify-content: center; }
+    /* FACILITY CARDS */
+    .facility-list { display: flex; flex-direction: column; gap: 0.75rem; list-style: none; padding: 0; margin: 0; }
+    .facility-card {
+      background: var(--white); border: 1px solid var(--border); border-radius: 12px;
+      padding: 0.9rem 1rem; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .facility-card:hover { border-color: var(--lime-d); box-shadow: 0 4px 12px rgba(27,61,47,0.06); }
+    .facility-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.35rem; }
+    .facility-name { font-weight: 700; font-size: 0.93rem; color: var(--forest); line-height: 1.3; }
+    .facility-source {
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      background: var(--cream); color: var(--text-muted); padding: 2px 8px; border-radius: 50px;
+      border: 1px solid var(--border); white-space: nowrap; flex-shrink: 0;
+    }
+    .facility-addr { font-size: 0.82rem; color: var(--text-muted); line-height: 1.45; margin-bottom: 0.45rem; overflow-wrap: anywhere; }
+    .facility-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; font-size: 0.8rem; color: var(--forest); }
+    .facility-map-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: var(--forest); color: var(--white); text-decoration: none;
+      font-size: 0.76rem; font-weight: 700; padding: 4px 11px; border-radius: 50px; transition: all 0.2s;
+    }
+    .facility-map-btn:hover { background: var(--lime); color: var(--forest); }
+    .facility-note { font-size: 0.78rem; color: var(--text-muted); font-style: italic; margin-top: 0.5rem; }
+
+    .result-actions { display: flex; gap: 1rem; margin-top: 2rem; flex-wrap: wrap; justify-content: center; }
     .btn-action {
-      padding: 1rem 2rem; border-radius: 50px; font-weight: 700; font-size: 0.9rem;
+      padding: 0.85rem 1.8rem; border-radius: 50px; font-weight: 700; font-size: 0.9rem;
       cursor: pointer; font-family: inherit; border: none; transition: all 0.2s;
       display: flex; align-items: center; gap: 8px;
     }
@@ -276,14 +419,18 @@
 
     @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:none} }
 
-    @media(max-width:768px) {
-      nav { padding: 0 2rem; }
-      .form-grid { grid-template-columns: 1fr 1fr; }
+    @media(max-width:1024px) {
       .results-layout { grid-template-columns: 1fr; }
+      .chat-card { position: static; height: 500px; }
+    }
+    @media(max-width:768px) {
+      nav { padding: 0 1.25rem; }
+      .iot-metrics { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .results-grid { grid-template-columns: 1fr; }
-      .form-card, .results-card { padding: 2rem 1.5rem; }
+      .form-card, .results-card { padding: 1.5rem 1.25rem; }
       .results-header { flex-direction: column; text-align: center; gap: 1rem; }
-      .confidence-bar { margin: 12px auto 0; }
+      .confidence-bar { margin: 10px auto 0; }
     }
     @media(max-width:540px) {
       .form-grid { grid-template-columns: 1fr; }
@@ -294,7 +441,10 @@
 
 <script>
   const token = localStorage.getItem('access_token');
-  if (!token) { window.location.href = 'login.html'; }
+  if (!token || token === 'dummy_token') {
+    localStorage.removeItem('access_token');
+    window.location.href = 'login.html';
+  }
 </script>
 
 <nav>
@@ -312,7 +462,6 @@
 
 <script>
   window.addEventListener('load', () => {
-    const savedName = localStorage.getItem('user_name') || 'User';
     const savedDp = localStorage.getItem('user_dp') || '../Icons/Profile Icon.png';
     document.getElementById('nav-dp').src = savedDp;
   });
@@ -320,49 +469,87 @@
 
 <!-- PAGE HEADER -->
 <div class="page-header">
-  <h1>Enter Your <span>Vital Signs</span></h1>
-  <p>Fill in the form below with your current readings. All fields marked with * are required for the AI triage prediction.</p>
+  <div class="page-tag">Manual Entry + AI Triage</div>
+  <h1>Manual <span>Vital Signs</span></h1>
+  <p>Enter your 9 clinical readings and symptoms below to run the ML triage model, RAG medical guidelines, OCR scanner, and LangGraph care assistant.</p>
 </div>
 
 <!-- FORM -->
 <div class="form-wrapper">
   <div class="form-card">
+
+    <!-- LIVE VITALS MONITOR PANEL (Matches IoT Hardware Page) -->
+    <div class="iot-panel">
+      <div class="iot-panel-top">
+        <div class="iot-status-pill">
+          <span class="iot-dot" id="manual-dot"></span>
+          <span id="manual-status-text">Manual Mode — Ready for Clinical Input</span>
+        </div>
+        <div class="iot-controls">
+          <button type="button" class="iot-btn" onclick="fillSample('normal')">Normal Sample</button>
+          <button type="button" class="iot-btn" onclick="fillSample('urgent')">Urgent Sample</button>
+          <button type="button" class="iot-btn" onclick="resetForm()">Clear</button>
+        </div>
+      </div>
+
+      <div class="iot-metrics">
+        <div class="iot-metric-card">
+          <div class="iot-metric-label">Heart Rate (Manual)</div>
+          <div class="iot-metric-value"><span id="live-hr">--</span><span class="iot-metric-unit">bpm</span></div>
+        </div>
+        <div class="iot-metric-card">
+          <div class="iot-metric-label">Oxygen Saturation (Manual)</div>
+          <div class="iot-metric-value"><span id="live-spo2">--</span><span class="iot-metric-unit">%</span></div>
+        </div>
+        <div class="iot-metric-card">
+          <div class="iot-metric-label">Body Temperature (Manual)</div>
+          <div class="iot-metric-value"><span id="live-temp">--</span><span class="iot-metric-unit">°C</span></div>
+        </div>
+      </div>
+
+      <div class="iot-meta">
+        <span id="manual-meta">Backend Status: Checking port 8000...</span>
+        <span>Agent Pipeline: <code>ML (pipe.pkl) + OCR (Gemini) + RAG (FAISS) + LangGraph Tools</code></span>
+      </div>
+    </div>
+
     <form id="vitals-form" onsubmit="handleSubmit(event)">
 
-      <!-- SECTION 1: Core Vitals -->
+      <!-- SECTION 1: 9 Inputs -->
       <div class="form-section-title">
         <div class="icon">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
           </svg>
         </div>
-        Core Vital Signs *
+        Clinical Vital Signs *
       </div>
-      <div class="form-section-sub">These readings are required for the initial triage prediction model.</div>
+      <div class="form-section-sub">Complete all 9 patient fields below for the ML triage prediction model and AI clinical assistant.</div>
 
       <div class="form-grid">
         <div class="form-group">
-          <label>Age <span class="unit">(years)</span></label>
+          <label>Heart Rate <span class="unit">(bpm)</span> <span class="badge-manual">Manual</span></label>
+          <input type="number" id="heart_rate" placeholder="e.g. 72" min="20" max="300" step="0.1" required oninput="syncLivePreview()" />
+        </div>
+        <div class="form-group">
+          <label>Oxygen Saturation <span class="unit">(SpO₂ %)</span> <span class="badge-manual">Manual</span></label>
+          <input type="number" id="spo2" placeholder="e.g. 98" min="40" max="100" step="0.1" required oninput="syncLivePreview()" />
+        </div>
+        <div class="form-group">
+          <label>Body Temperature <span class="unit">(°C)</span> <span class="badge-manual">Manual</span></label>
+          <input type="number" id="temperature" placeholder="e.g. 37.0" min="15" max="45" step="0.1" required oninput="syncLivePreview()" />
+        </div>
+
+        <div class="form-group">
+          <label>Age <span class="unit">(years)</span> <span class="badge-manual">Manual</span></label>
           <input type="number" id="age" placeholder="e.g. 45" min="0" max="120" step="1" required />
         </div>
         <div class="form-group">
-          <label>Heart Rate <span class="unit">(bpm)</span></label>
-          <input type="number" id="heart_rate" placeholder="e.g. 72" min="30" max="250" step="1" required />
-        </div>
-        <div class="form-group">
-          <label>Systolic Blood Pressure <span class="unit">(mmHg)</span></label>
+          <label>Systolic Blood Pressure <span class="unit">(mmHg)</span> <span class="badge-manual">Manual</span></label>
           <input type="number" id="systolic_bp" placeholder="e.g. 120" min="50" max="300" step="1" required />
         </div>
         <div class="form-group">
-          <label>Oxygen Saturation <span class="unit">(SpO₂ %)</span></label>
-          <input type="number" id="spo2" placeholder="e.g. 98" min="50" max="100" step="0.1" required />
-        </div>
-        <div class="form-group">
-          <label>Body Temperature <span class="unit">(°C)</span></label>
-          <input type="number" id="temperature" placeholder="e.g. 37.0" min="30" max="45" step="0.1" required />
-        </div>
-        <div class="form-group">
-          <label>Arrival Mode</label>
+          <label>Arrival Mode <span class="badge-manual">Manual</span></label>
           <select id="arrival_mode" required>
             <option value="" disabled selected>Select...</option>
             <option value="Walk-in">Walk-in</option>
@@ -376,7 +563,7 @@
       <!-- PAIN SLIDER -->
       <div class="form-grid" style="margin-top: 1.5rem;">
         <div class="form-group" style="grid-column: 1 / -1;">
-          <label>Pain Level <span class="unit">(0 = No Pain, 10 = Worst Pain)</span></label>
+          <label>Pain Level <span class="unit">(0 = No Pain, 10 = Worst Pain)</span> <span class="badge-manual">Manual</span></label>
           <div class="pain-slider-container">
             <input type="range" class="pain-slider" id="pain_level" min="0" max="10" value="3" oninput="document.getElementById('pain-display').textContent = this.value" />
             <div class="pain-value" id="pain-display">3</div>
@@ -386,18 +573,22 @@
 
       <div class="form-grid" style="margin-top: 1.5rem;">
         <div class="form-group">
-          <label>Chronic Disease Count</label>
+          <label>Chronic Disease Count <span class="badge-manual">Manual</span></label>
           <input type="number" id="chronic_count" placeholder="e.g. 0" min="0" max="20" step="1" required />
         </div>
         <div class="form-group">
-          <label>Previous ER Visits</label>
+          <label>Previous ER Visits <span class="badge-manual">Manual</span></label>
           <input type="number" id="prev_visits" placeholder="e.g. 1" min="0" max="100" step="1" required />
+        </div>
+        <div class="form-group">
+          <label>City / Location <span class="unit">(hospitals &amp; pharmacies)</span> <span class="badge-manual">GPS / Manual</span></label>
+          <input type="text" id="location_input" placeholder="e.g. Mumbai (auto-detecting GPS...)" />
         </div>
       </div>
 
       <hr class="form-divider"/>
 
-      <!-- SECTION 2: Patient Feelings (goes to LLM) -->
+      <!-- SECTION 2: Patient Feelings -->
       <div class="form-section-title">
         <div class="icon">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -406,12 +597,12 @@
         </div>
         Describe How You Feel
       </div>
-      <div class="form-section-sub">Tell us in your own words what you're experiencing. This helps the AI agent give you personalized guidance.</div>
+      <div class="form-section-sub">Tell us in your own words what you're experiencing. This helps the AI agent give personalized guidance alongside your vital readings.</div>
 
       <div class="form-grid">
         <div class="form-group full">
           <label>Your Symptoms & Feelings <span class="unit">(optional but recommended)</span></label>
-          <textarea id="patient_feelings" placeholder="e.g. I have a sharp pain in my chest that started 2 hours ago. I also feel dizzy and short of breath. I have a history of hypertension..."></textarea>
+          <textarea id="patient_feelings" placeholder="e.g. I have a sharp pain in my chest that started 2 hours ago. I also feel dizzy and short of breath..."></textarea>
         </div>
       </div>
 
@@ -464,101 +655,110 @@
 <!-- LOADING OVERLAY -->
 <div class="loading-overlay" id="loading-overlay">
   <div class="spinner"></div>
-  <div class="loading-text">Analyzing Health Data...</div>
+  <div class="loading-text">Running ML Model & Clinical Agent...</div>
 </div>
 
-<!-- RESULTS SECTION (hidden until submission) -->
+<!-- RESULTS SECTION -->
 <div class="results-section" id="results-section">
   <div class="results-layout">
-    
-    <!-- LEFT SIDE: Results -->
     <div class="results-card">
-      
-      <!-- Triage Result Header -->
       <div class="results-header">
-      <div class="triage-badge triage-l0" id="triage-badge">
-        <div class="level" id="triage-level-num">L0</div>
-        <div class="label">Triage</div>
-      </div>
-      <div class="results-title-area">
-        <h2 id="triage-label">Level 0 — Non-Urgent</h2>
-        <p>ML Prediction Confidence: <strong id="confidence-pct">75%</strong></p>
-        <div class="confidence-bar">
-          <div class="confidence-fill" id="confidence-bar-fill" style="width: 75%; background: var(--lime);"></div>
+        <div class="triage-badge triage-l0" id="triage-badge">
+          <div class="level" id="triage-level-num">L0</div>
+          <div class="label">Triage</div>
+        </div>
+        <div class="results-title-area">
+          <h2 id="triage-label">Level 0 — Non-Urgent</h2>
+          <p>ML Prediction Confidence: <strong id="confidence-pct">0%</strong></p>
+          <div class="confidence-bar">
+            <div class="confidence-fill" id="confidence-bar-fill" style="width: 0%; background: var(--lime);"></div>
+          </div>
         </div>
       </div>
+
+      <div class="results-grid">
+        <div class="result-block full">
+          <h4>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"></path><path d="M9 14h.01"></path><path d="M15 14h.01"></path></svg>
+            AI Clinical Summary
+          </h4>
+          <div class="markdown-body" id="ai-summary">The AI agent is analyzing your vitals and symptoms...</div>
+        </div>
+
+        <div class="result-block">
+          <h4>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+            Nearby Hospitals
+          </h4>
+          <div id="hospital-list" class="facility-list">
+            <div class="facility-card"><div class="facility-addr">Searching for hospitals near you...</div></div>
+          </div>
+        </div>
+
+        <div class="result-block">
+          <h4>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2" ry="2"></rect><path d="M7 8V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"></path><line x1="12" y1="11" x2="12" y2="17"></line><line x1="9" y1="14" x2="15" y2="14"></line></svg>
+            Nearby Pharmacies
+          </h4>
+          <div id="pharmacy-list" class="facility-list">
+            <div class="facility-card"><div class="facility-addr">Searching for pharmacies near you...</div></div>
+          </div>
+        </div>
+
+        <div class="result-block full">
+          <h4>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            Submitted Vitals Record (Manual Entry)
+          </h4>
+          <p id="vitals-summary" style="color:var(--forest-l); font-size:0.92rem; line-height:1.7;"></p>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <button class="btn-action primary" onclick="window.print()">Print Report</button>
+        <button class="btn-action secondary" onclick="resetForm()">New Assessment</button>
+      </div>
     </div>
-
-    <div class="results-grid">
-      <!-- AI Summary -->
-      <div class="result-block full">
-        <h4>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"></path><path d="M9 14h.01"></path><path d="M15 14h.01"></path></svg>
-          AI Clinical Summary
-        </h4>
-        <p id="ai-summary">The AI agent is analyzing your vitals and symptoms...</p>
-      </div>
-
-      <!-- Nearby Hospitals -->
-      <div class="result-block">
-        <h4>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
-          Nearby Hospitals
-        </h4>
-        <ul id="hospital-list">
-          <li>Searching for hospitals near you...</li>
-        </ul>
-      </div>
-
-      <!-- Nearby Pharmacies -->
-      <div class="result-block">
-        <h4>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2" ry="2"></rect><path d="M7 8V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"></path><line x1="12" y1="11" x2="12" y2="17"></line><line x1="9" y1="14" x2="15" y2="14"></line></svg>
-          Nearby Pharmacies
-        </h4>
-        <ul id="pharmacy-list">
-          <li>Searching for pharmacies near you...</li>
-        </ul>
-      </div>
-
-      <!-- Patient Input Summary -->
-      <div class="result-block full">
-        <h4>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-          Submitted Vitals Record
-        </h4>
-        <p id="vitals-summary"></p>
-      </div>
-    </div>
-
-    <!-- Actions -->
-    <div class="result-actions">
-      <button class="btn-action primary" onclick="window.print()">Print Report</button>
-      <button class="btn-action secondary" onclick="emailReport()">Email Report</button>
-      <button class="btn-action secondary" onclick="resetForm()">New Assessment</button>
-    </div>
-    </div> <!-- End results-card -->
 
     <!-- RIGHT SIDE: Chatbot -->
     <div class="chat-card">
       <div class="chat-header">
-        <div class="chat-header-dot"></div> Medical Assistant
+        <div class="nc-chat-header-top">
+          <div class="nc-chat-avatar" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a2 2 0 0 1 2 2v1h2a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4h2V4a2 2 0 0 1 2-2z"></path><circle cx="9.5" cy="11.5" r="1"></circle><circle cx="14.5" cy="11.5" r="1"></circle><path d="M9 15c1.5 1 4.5 1 6 0"></path></svg>
+          </div>
+          <div class="nc-chat-title-wrap">
+            <div class="nc-chat-title">Care Assistant</div>
+            <div class="nc-chat-status"><span class="chat-header-dot"></span><span>We're online!</span></div>
+          </div>
+          <button type="button" class="nc-chat-reset" title="Clear conversation" onclick="resetChatBox()">&#8635;</button>
+        </div>
+        <svg class="nc-chat-wave" viewBox="0 0 360 18" preserveAspectRatio="none" aria-hidden="true"><path d="M0,8 C95,22 245,-4 360,11 L360,18 L0,18 Z" fill="#ffffff"/></svg>
       </div>
       <div class="chat-messages" id="chat-messages">
-        <div class="chat-msg bot">Hello! I am your AI assistant. You can ask me follow-up questions about your triage results or upload further images here.</div>
+        <div class="chat-msg bot">Hello! I am your AI assistant. Ask follow-up questions about your vitals, prescription, and triage results here.</div>
       </div>
-      <form class="chat-input-area" onsubmit="sendChatMessage(event)">
+      <div class="nc-chat-prompts">
+        <button type="button" onclick="sendQuickPrompt('Explain my triage results')">Explain results</button>
+        <button type="button" onclick="sendQuickPrompt('What precautions should I take right now?')">Precautions?</button>
+        <button type="button" onclick="sendQuickPrompt('What should I do next?')">Next steps?</button>
+      </div>
+      <div class="nc-chat-attach-pill" id="chat-attach-pill">
+        <span id="chat-attach-name"></span>
+        <button type="button" onclick="clearChatAttachment()">×</button>
+      </div>
+      <form class="chat-input-area" id="chat-form" onsubmit="sendChatMessage(event)">
         <label class="chat-btn upload" title="Upload Image">
-          <input type="file" style="display:none;" id="chat-image-upload" accept="image/*">
+          <input type="file" style="display:none;" id="chat-image-upload" accept="image/*" onchange="onChatFileChange(this)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
         </label>
-        <input type="text" class="chat-input" id="chat-input-text" placeholder="Type a message..." required>
+        <input type="text" class="chat-input" id="chat-input-text" placeholder="Enter your message...">
         <button type="submit" class="chat-btn" title="Send">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
         </button>
       </form>
+      <div class="nc-chat-footnote"><span>Clinical AI guidance · Review with a doctor</span><strong>POWERED BY NEXACARE</strong></div>
     </div>
-
   </div>
 </div>
 
@@ -567,32 +767,109 @@
 </footer>
 
 <script>
-// ========== Geolocation (silently fetch on page load) ==========
+const API_BASE = 'http://localhost:8000';
 let userLocation = null;
-window.addEventListener('load', () => {
+let currentThreadId = null;
+
+// ========== Geolocation & Backend Check ==========
+window.addEventListener('load', async () => {
   if ("geolocation" in navigator) {
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
         userLocation = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-        console.log("Location fetched:", userLocation);
+        try {
+          const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${userLocation.lat}&lon=${userLocation.lon}&format=json`);
+          const data = await resp.json();
+          const a = data.address || {};
+          const cityStr = [a.suburb || a.city || a.town || a.village || '', a.state || ''].filter(Boolean).join(', ');
+          const locInput = document.getElementById('location_input');
+          if (locInput && !locInput.value.trim() && cityStr) {
+            locInput.value = cityStr;
+          }
+        } catch (_) {}
       },
-      (err) => console.warn("Location denied:", err.message)
+      (err) => {
+        console.warn("Location denied:", err.message);
+        const locInput = document.getElementById('location_input');
+        if (locInput) locInput.placeholder = "Enter city (e.g. Mumbai, Delhi)";
+      }
     );
   }
+
+  const dot = document.getElementById('manual-dot');
+  const metaEl = document.getElementById('manual-meta');
+  try {
+    const r = await fetch(`${API_BASE}/`);
+    if (r.ok) {
+      dot.className = 'iot-dot';
+      metaEl.textContent = 'Backend Status: Connected to FastAPI + LangGraph Agent on port 8000';
+    } else {
+      throw new Error('Bad status');
+    }
+  } catch (e) {
+    dot.className = 'iot-dot stale';
+    metaEl.textContent = 'Backend Status: Unreachable on port 8000';
+  }
 });
+
+// ========== Live Panel Preview Sync ==========
+function syncLivePreview() {
+  const hr = document.getElementById('heart_rate');
+  const spo2 = document.getElementById('spo2');
+  const temp = document.getElementById('temperature');
+
+  document.getElementById('live-hr').textContent = hr.value ? hr.value : '--';
+  document.getElementById('live-spo2').textContent = spo2.value ? spo2.value : '--';
+  document.getElementById('live-temp').textContent = temp.value ? temp.value : '--';
+
+  hr.classList.toggle('filled', Boolean(hr.value));
+  spo2.classList.toggle('filled', Boolean(spo2.value));
+  temp.classList.toggle('filled', Boolean(temp.value));
+}
+
+function fillSample(preset) {
+  if (preset === 'normal') {
+    document.getElementById('heart_rate').value = 76;
+    document.getElementById('spo2').value = 98.5;
+    document.getElementById('temperature').value = 36.8;
+    document.getElementById('age').value = 32;
+    document.getElementById('systolic_bp').value = 118;
+    document.getElementById('arrival_mode').value = 'Walk-in';
+    document.getElementById('pain_level').value = 2;
+    document.getElementById('pain-display').textContent = '2';
+    document.getElementById('chronic_count').value = 0;
+    document.getElementById('prev_visits').value = 0;
+    document.getElementById('patient_feelings').value = 'Mild headache and slight fatigue since morning.';
+    document.getElementById('manual-status-text').textContent = 'Sample Loaded — Normal Vitals';
+  } else {
+    document.getElementById('heart_rate').value = 118;
+    document.getElementById('spo2').value = 93.0;
+    document.getElementById('temperature').value = 38.6;
+    document.getElementById('age').value = 54;
+    document.getElementById('systolic_bp').value = 155;
+    document.getElementById('arrival_mode').value = 'Ambulance';
+    document.getElementById('pain_level').value = 8;
+    document.getElementById('pain-display').textContent = '8';
+    document.getElementById('chronic_count').value = 2;
+    document.getElementById('prev_visits').value = 2;
+    document.getElementById('patient_feelings').value = 'Sharp chest pain radiating to left arm with shortness of breath and dizziness.';
+    document.getElementById('manual-status-text').textContent = 'Sample Loaded — Urgent Clinical Case';
+  }
+  if (!document.getElementById('location_input').value.trim()) {
+    document.getElementById('location_input').value = 'Mumbai';
+  }
+  syncLivePreview();
+}
 
 // ========== File Upload Preview ==========
 function handleFileUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
-  
   const zone = document.getElementById('upload-zone');
   const preview = document.getElementById('upload-preview');
   const previewImg = document.getElementById('preview-img');
-  
   zone.classList.add('has-file');
   preview.style.display = 'block';
-  
   const reader = new FileReader();
   reader.onload = (e) => { previewImg.src = e.target.result; };
   reader.readAsDataURL(file);
@@ -601,11 +878,10 @@ function handleFileUpload(event) {
 // ========== Form Submission ==========
 async function handleSubmit(event) {
   event.preventDefault();
-  
+
   const overlay = document.getElementById('loading-overlay');
   overlay.classList.add('visible');
-  
-  // Collect all vitals from the form
+
   const vitals = {
     age: parseFloat(document.getElementById('age').value),
     heart_rate: parseFloat(document.getElementById('heart_rate').value),
@@ -617,10 +893,9 @@ async function handleSubmit(event) {
     previous_er_visits: parseInt(document.getElementById('prev_visits').value),
     arrival_mode: document.getElementById('arrival_mode').value
   };
-  
+
   const patientFeelings = document.getElementById('patient_feelings').value.trim();
-  
-  // Build vitals summary for display
+
   document.getElementById('vitals-summary').innerHTML = `
     <strong>Age:</strong> ${vitals.age} yrs &nbsp;|&nbsp;
     <strong>HR:</strong> ${vitals.heart_rate} bpm &nbsp;|&nbsp;
@@ -632,93 +907,180 @@ async function handleSubmit(event) {
     <strong>ER Visits:</strong> ${vitals.previous_er_visits} &nbsp;|&nbsp;
     <strong>Arrival:</strong> ${vitals.arrival_mode}
   `;
-  
+
   try {
     const token = localStorage.getItem('access_token') || '';
-    
-    // Step 1: Call the ML Prediction API
-    const predResponse = await fetch('http://localhost:8000/predict/', {
+
+    const predResponse = await fetch(`${API_BASE}/predict/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
       body: JSON.stringify(vitals)
     });
+    if (!predResponse.ok) throw new Error(`ML prediction error (${predResponse.status})`);
     const prediction = await predResponse.json();
-    
-    // Update the triage badge
     updateTriageBadge(prediction);
-    
-    // Step 2: Call the Chat/Agent API for AI summary (passing vitals + feelings + location + image)
+
     try {
       currentThreadId = "manual-entry-" + Date.now();
       const chatFormData = new FormData();
       chatFormData.append('symptoms', patientFeelings || `Patient vitals submitted. Triage level: ${prediction.triage_label}`);
       chatFormData.append('thread_id', currentThreadId);
       chatFormData.append('vitals_json', JSON.stringify(vitals));
-      if(userLocation) chatFormData.append('location', JSON.stringify(userLocation));
-      
+      chatFormData.append('input_mode', 'manual');
+
+      const manualLoc = (document.getElementById('location_input')?.value || '').trim();
+      if (manualLoc) chatFormData.append('location', manualLoc);
+      else if (userLocation) chatFormData.append('location', JSON.stringify(userLocation));
+
       const photoInput = document.getElementById('clinical_photo');
       if (photoInput.files.length > 0) {
         chatFormData.append('file', photoInput.files[0]);
       }
 
-      const chatResponse = await fetch('http://localhost:8000/chat/', {
+      const chatResponse = await fetch(`${API_BASE}/chat/`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` },
         body: chatFormData
       });
+      if (chatResponse.status === 401) {
+        localStorage.removeItem('access_token');
+        alert('Your login session expired or is invalid. Please log in again.');
+        window.location.href = 'login.html';
+        return;
+      }
+      if (!chatResponse.ok) {
+        const errBody = await chatResponse.json().catch(() => ({}));
+        throw new Error(errBody.detail || `Chat API error (${chatResponse.status})`);
+      }
+
       const chatData = await chatResponse.json();
-      const rawResponse = chatData.agent_response || chatData.reply || chatData.response || chatData.message || 
+      const rawResponse = chatData.agent_response ||
         `Based on the ML analysis, you have been classified as <strong>${prediction.triage_label}</strong> with ${prediction.probability}% confidence.`;
-      
-      // Default placeholder blocks
-      let hospitalHtml = '<li>No hospital search was triggered for this case.</li>';
-      let pharmacyHtml = '<li>No pharmacy search was triggered for this case.</li>';
-      let mainSummaryText = rawResponse;
 
-      // Extract Hospital block if present
-      const hospitalRegex = /🏥 Nearest Hospitals.*?(?=\n\n💊|\n\n\*\*|$)/s;
-      const hospMatch = rawResponse.match(hospitalRegex);
-      if (hospMatch) {
-        hospitalHtml = marked.parse(hospMatch[0]);
-        mainSummaryText = mainSummaryText.replace(hospMatch[0], '').trim();
-      }
-
-      // Extract Pharmacy block if present
-      const pharmacyRegex = /💊 Nearest Pharmacies.*?(?=\n\n🏥|\n\n\*\*|$)/s;
-      const pharmMatch = rawResponse.match(pharmacyRegex);
-      if (pharmMatch) {
-        pharmacyHtml = marked.parse(pharmMatch[0]);
-        mainSummaryText = mainSummaryText.replace(pharmMatch[0], '').trim();
-      }
-
-      // Render the extracted sections using the marked.js parser
-      document.getElementById('ai-summary').innerHTML = marked.parse(mainSummaryText);
-      document.getElementById('hospital-list').innerHTML = hospitalHtml;
-      document.getElementById('pharmacy-list').innerHTML = pharmacyHtml;
-
+      const parsed = extractAgentSections(rawResponse, chatData.hospitals_md, chatData.pharmacies_md);
+      document.getElementById('ai-summary').innerHTML = marked.parse(parsed.summaryText);
+      document.getElementById('hospital-list').innerHTML = parsed.hospitalHtml;
+      document.getElementById('pharmacy-list').innerHTML = parsed.pharmacyHtml;
     } catch (chatErr) {
       document.getElementById('ai-summary').innerHTML = `
-        Based on the ML analysis, you have been classified as <strong>${prediction.triage_label}</strong> 
-        with <strong>${prediction.probability}%</strong> confidence.<br/><br/>
-        <em>Note: The AI Agent is still being configured. Once connected, it will provide personalized clinical guidance, hospital recommendations, and more.</em>
+        <p>Based on the ML analysis (<code>pipe.pkl</code>), you have been classified as <strong>${prediction.triage_label}</strong> with <strong>${prediction.probability}%</strong> confidence.</p>
+        <p><em>AI Agent note: ${escapeHtml(chatErr.message)}</em></p>
       `;
-      document.getElementById('hospital-list').innerHTML = '<li>🏥 Hospital search unavailable.</li>';
-      document.getElementById('pharmacy-list').innerHTML = '<li>💊 Pharmacy search unavailable.</li>';
+      document.getElementById('hospital-list').innerHTML = '<div class="facility-card"><div class="facility-addr">🏥 Hospital search unavailable.</div></div>';
+      document.getElementById('pharmacy-list').innerHTML = '<div class="facility-card"><div class="facility-addr">💊 Pharmacy search unavailable.</div></div>';
     }
-    
   } catch (error) {
     console.error("Submission error:", error);
     document.getElementById('ai-summary').innerHTML = `
-      <strong style="color:var(--coral);">Error connecting to backend.</strong><br/>
-      Please make sure the FastAPI server is running on port 8000.<br/>
-      Command: <code>uvicorn main:app --reload</code>
+      <p><strong style="color:#DC2626;">Error connecting to backend.</strong></p>
+      <p>Make sure FastAPI is running on port 8000: <code>python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000</code></p>
     `;
   }
-  
-  // Hide loading, show results
+
   overlay.classList.remove('visible');
   document.getElementById('results-section').classList.add('visible');
   document.getElementById('results-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+}
+
+function renderFacilityCards(mdText, emptyLabel) {
+  if (!mdText || !mdText.trim()) {
+    return `<div class="facility-card"><div class="facility-addr">${emptyLabel}</div></div>`;
+  }
+
+  let noteHtml = '';
+  const noteMatch = mdText.match(/⚠️\s*\*?Note:[\s\S]*$/i);
+  if (noteMatch) {
+    noteHtml = `<div class="facility-note">${escapeHtml(noteMatch[0].replace(/\*/g, '').trim())}</div>`;
+  }
+
+  const itemMatches = [...mdText.matchAll(/(?:^|\n)\d+\.\s+\*\*(.+?)\*\*([\s\S]*?)(?=\n\d+\.\s+\*\*|\n⚠️|$)/g)];
+  if (itemMatches.length === 0) {
+    const cleanedMd = mdText.replace(/https?:\/\/[^\s)]+/g, (url) => `[Open in Maps ↗](${url})`);
+    return `<div class="markdown-body">${marked.parse(cleanedMd)}</div>`;
+  }
+
+  const cardsHtml = itemMatches.map((m) => {
+    const name = escapeHtml(m[1].trim());
+    const body = m[2] || '';
+    const addr = (body.match(/📍\s*(.+)/) || [])[1]?.trim() || '';
+    const rating = (body.match(/⭐\s*Rating:\s*(.+)/) || [])[1]?.trim() || '';
+    const phone = (body.match(/📞\s*(.+)/) || [])[1]?.trim() || '';
+    const mapUrl = (body.match(/https?:\/\/[^\s)]+/) || [])[0] || '';
+    const source = (body.match(/\(Source:\s*([^)]+)\)/i) || [])[1]?.trim() || '';
+
+    return `
+      <div class="facility-card">
+        <div class="facility-top">
+          <div class="facility-name">${name}</div>
+          ${source ? `<span class="facility-source">${escapeHtml(source)}</span>` : ''}
+        </div>
+        ${addr ? `<div class="facility-addr">📍 ${escapeHtml(addr)}</div>` : ''}
+        <div class="facility-meta">
+          ${rating ? `<span>⭐ ${escapeHtml(rating)}</span>` : ''}
+          ${phone ? `<span>📞 ${escapeHtml(phone)}</span>` : ''}
+          ${mapUrl ? `<a class="facility-map-btn" href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener">🗺️ Open Map ↗</a>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  return cardsHtml + noteHtml;
+}
+
+function extractAgentSections(rawResponse, hospitalsMd, pharmaciesMd) {
+  let summaryText = rawResponse || '';
+  const hospitalBlockRegex = /(?:^|\n)(?:#{1,6}\s*|\*\*)?🏥\s*Nearest Hospitals[\s\S]*?(?=(?:\n(?:#{1,6}\s*|\*\*)?💊\s*Nearest Pharmacies|\n---+\s*$|$))/i;
+  const pharmacyBlockRegex = /(?:^|\n)(?:#{1,6}\s*|\*\*)?💊\s*Nearest Pharmacies[\s\S]*?(?=(?:\n(?:#{1,6}\s*|\*\*)?🏥\s*Nearest Hospitals|\n---+\s*$|$))/i;
+
+  const hospMatch = summaryText.match(hospitalBlockRegex);
+  const pharmMatch = summaryText.match(pharmacyBlockRegex);
+
+  if (hospMatch) summaryText = summaryText.replace(hospMatch[0], '').trim();
+  if (pharmMatch) summaryText = summaryText.replace(pharmMatch[0], '').trim();
+  summaryText = summaryText.replace(/(\n---+\s*)+$/g, '').trim();
+
+  const finalHospMd = hospitalsMd || (hospMatch ? hospMatch[0].trim() : '');
+  const finalPharmMd = pharmaciesMd || (pharmMatch ? pharmMatch[0].trim() : '');
+
+  return {
+    summaryText: summaryText || rawResponse,
+    hospitalHtml: renderFacilityCards(finalHospMd, 'No hospital search was triggered for this case.'),
+    pharmacyHtml: renderFacilityCards(finalPharmMd, 'No pharmacy search was triggered for this case.'),
+  };
+}
+
+function onChatFileChange(input) {
+  const pill = document.getElementById('chat-attach-pill');
+  const nameEl = document.getElementById('chat-attach-name');
+  if (input.files && input.files.length > 0) {
+    nameEl.textContent = `📎 ${input.files[0].name}`;
+    pill.style.display = 'flex';
+  } else {
+    pill.style.display = 'none';
+  }
+}
+
+function clearChatAttachment() {
+  const input = document.getElementById('chat-image-upload');
+  if (input) input.value = '';
+  document.getElementById('chat-attach-pill').style.display = 'none';
+}
+
+function resetChatBox() {
+  currentThreadId = "manual-entry-" + Date.now();
+  document.getElementById('chat-messages').innerHTML = '<div class="chat-msg bot">Hello! I am your AI assistant. Ask follow-up questions about your vitals, prescription, and triage results here.</div>';
+}
+
+function sendQuickPrompt(text) {
+  const input = document.getElementById('chat-input-text');
+  input.value = text;
+  const form = document.getElementById('chat-form');
+  if (form.requestSubmit) form.requestSubmit();
+  else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
 }
 
 function updateTriageBadge(prediction) {
@@ -727,25 +1089,19 @@ function updateTriageBadge(prediction) {
   const label = document.getElementById('triage-label');
   const pct = document.getElementById('confidence-pct');
   const barFill = document.getElementById('confidence-bar-fill');
-  
-  // Remove old classes
+
   badge.className = 'triage-badge';
-  
   const level = prediction.triage_level;
   levelNum.textContent = `L${level}`;
   label.textContent = prediction.triage_label;
   pct.textContent = `${prediction.probability}%`;
   barFill.style.width = `${prediction.probability}%`;
-  
+
   const colors = { 0: 'var(--lime)', 1: '#FCD34D', 2: '#F97316', 3: '#DC2626' };
   const classes = { 0: 'triage-l0', 1: 'triage-l1', 2: 'triage-l2', 3: 'triage-l3' };
-  
+
   badge.classList.add(classes[level] || 'triage-l0');
   barFill.style.background = colors[level] || 'var(--lime)';
-}
-
-function emailReport() {
-  alert('Email report feature will be connected to the API. Coming soon!');
 }
 
 function resetForm() {
@@ -754,7 +1110,9 @@ function resetForm() {
   document.getElementById('results-section').classList.remove('visible');
   document.getElementById('upload-zone').classList.remove('has-file');
   document.getElementById('upload-preview').style.display = 'none';
-  document.getElementById('chat-messages').innerHTML = '<div class="chat-msg bot">Hello! I am your AI assistant. You can ask me follow-up questions about your triage results or upload further images here.</div>';
+  document.getElementById('manual-status-text').textContent = 'Manual Mode — Ready for Clinical Input';
+  resetChatBox();
+  syncLivePreview();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -769,9 +1127,9 @@ function resetForm() {
         const currentScroll = window.pageYOffset;
         nav.classList.toggle('scrolled', currentScroll > 20);
         if (currentScroll > lastScroll && currentScroll > 100) {
-          nav.classList.add('nav-hidden'); // hide
+          nav.classList.add('nav-hidden');
         } else {
-          nav.classList.remove('nav-hidden'); // show
+          nav.classList.remove('nav-hidden');
         }
         lastScroll = currentScroll;
         ticking = false;
@@ -782,64 +1140,63 @@ function resetForm() {
 })();
 
 // ─── Chatbot Functionality ───
-let currentThreadId = null;
-
 async function sendChatMessage(e) {
   e.preventDefault();
   const input = document.getElementById('chat-input-text');
   const msg = input.value.trim();
   const photoInput = document.getElementById('chat-image-upload');
-  
   if (!msg && photoInput.files.length === 0) return;
 
   const msgContainer = document.getElementById('chat-messages');
-  let userHtml = msg || "Uploaded an image.";
-  msgContainer.innerHTML += `<div class="chat-msg user">${userHtml}</div>`;
+  msgContainer.innerHTML += `<div class="chat-msg user">${escapeHtml(msg || "Uploaded an image.")}</div>`;
   input.value = '';
   msgContainer.scrollTop = msgContainer.scrollHeight;
 
   const loaderId = 'loader-' + Date.now();
-  msgContainer.innerHTML += `<div class="chat-msg bot" id="${loaderId}">Thinking...</div>`;
+  msgContainer.innerHTML += `<div class="chat-msg bot" id="${loaderId}"><span class="nc-typing"><i></i><i></i><i></i></span></div>`;
   msgContainer.scrollTop = msgContainer.scrollHeight;
 
   try {
     const token = localStorage.getItem('access_token');
     const chatFormData = new FormData();
-    if (msg) chatFormData.append('symptoms', msg);
-    chatFormData.append('thread_id', currentThreadId || ("chat-" + Date.now()));
-    
+    chatFormData.append('symptoms', msg || 'Please analyze this uploaded medical image/document.');
+    chatFormData.append('thread_id', currentThreadId || ("manual-chat-" + Date.now()));
+    chatFormData.append('input_mode', 'manual');
+
+    const manualLoc = (document.getElementById('location_input')?.value || '').trim();
+    if (manualLoc) chatFormData.append('location', manualLoc);
+    else if (userLocation) chatFormData.append('location', JSON.stringify(userLocation));
+
     if (photoInput.files.length > 0) {
       chatFormData.append('file', photoInput.files[0]);
-      photoInput.value = ""; // Reset
+      clearChatAttachment();
     }
 
-    const chatResponse = await fetch('http://localhost:8000/chat/', {
+    const chatResponse = await fetch(`${API_BASE}/chat/`, {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${token}` },
       body: chatFormData
     });
+    if (chatResponse.status === 401) {
+      localStorage.removeItem('access_token');
+      window.location.href = 'login.html';
+      return;
+    }
+    if (!chatResponse.ok) throw new Error(`HTTP ${chatResponse.status}`);
     const chatData = await chatResponse.json();
-    let rawResponse = chatData.agent_response || chatData.reply || chatData.response || chatData.message || "I'm sorry, I couldn't process that.";
-    
-    // Extract Hospital block if present
-    const hospitalRegex = /🏥 Nearest Hospitals.*?(?=\n\n💊|\n\n\*\*|$)/s;
-    const hospMatch = rawResponse.match(hospitalRegex);
-    if (hospMatch) {
-      document.getElementById('hospital-list').innerHTML = marked.parse(hospMatch[0]);
-      rawResponse = rawResponse.replace(hospMatch[0], '').trim();
+    const rawResponse = chatData.agent_response || "I'm sorry, I couldn't process that.";
+    const parsed = extractAgentSections(rawResponse, chatData.hospitals_md, chatData.pharmacies_md);
+
+    if (chatData.hospitals_md) {
+      document.getElementById('hospital-list').innerHTML = parsed.hospitalHtml;
+    }
+    if (chatData.pharmacies_md) {
+      document.getElementById('pharmacy-list').innerHTML = parsed.pharmacyHtml;
     }
 
-    // Extract Pharmacy block if present
-    const pharmacyRegex = /💊 Nearest Pharmacies.*?(?=\n\n🏥|\n\n\*\*|$)/s;
-    const pharmMatch = rawResponse.match(pharmacyRegex);
-    if (pharmMatch) {
-      document.getElementById('pharmacy-list').innerHTML = marked.parse(pharmMatch[0]);
-      rawResponse = rawResponse.replace(pharmMatch[0], '').trim();
-    }
-
-    document.getElementById(loaderId).innerHTML = marked.parse(rawResponse);
+    document.getElementById(loaderId).innerHTML = marked.parse(parsed.summaryText);
   } catch (err) {
-    document.getElementById(loaderId).innerText = "Error connecting to server.";
+    document.getElementById(loaderId).innerHTML = `<span style="color:#DC2626;">${escapeHtml(err.message || "Error reaching AI agent.")}</span>`;
   }
   msgContainer.scrollTop = msgContainer.scrollHeight;
 }
